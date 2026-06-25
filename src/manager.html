@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bwbio manager</title>
+<style>
+  body { font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; margin: 20px; background: #f5f5f5; }
+  h1 { margin-top: 0; }
+  .section { background: #fff; margin-bottom: 16px; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .section h2 { margin-top: 0; font-size: 1.1em; }
+  input[type="text"] { width: 100%; max-width: 480px; padding: 6px; margin: 4px 0; box-sizing: border-box; }
+  button { padding: 6px 12px; margin: 4px 4px 4px 0; cursor: pointer; }
+  ul#keys { list-style: none; padding: 0; }
+  ul#keys li { padding: 8px; border-bottom: 1px solid #eee; }
+  ul#keys li:last-child { border-bottom: none; }
+  #message { position: fixed; bottom: 12px; right: 12px; padding: 10px 16px; border-radius: 6px; background: #333; color: #fff; display: none; }
+  #message.error { background: #c00; }
+  #message.success { background: #080; }
+</style>
+</head>
+<body>
+<h1>bwbio Manager</h1>
+
+<div class="section">
+  <h2>Import from Bitwarden Web Vault</h2>
+  <p>Open the vault in a separate importer window and import automatically.</p>
+  <input id="vaultUrl" type="text" placeholder="https://vault.bitwarden.com or your self-hosted URL" />
+  <button onclick="launchImporter()">Open Vault Importer</button>
+</div>
+
+<div class="section">
+  <h2>Manual Import</h2>
+  <input id="importUserId" type="text" placeholder="User ID" /><br>
+  <input id="importUserKey" type="text" placeholder="User Key (base64)" /><br>
+  <button onclick="manualImport()">Import</button>
+</div>
+
+<div class="section">
+  <h2>Stored Keys</h2>
+  <button onclick="refreshList()">Refresh</button>
+  <ul id="keys"><li>Waiting for RPC...</li></ul>
+</div>
+
+<div class="section">
+  <h2>Export / Delete</h2>
+  <input id="manageUserId" type="text" placeholder="User ID" /><br>
+  <button onclick="exportKey()">Export</button>
+  <button onclick="deleteKey()">Delete</button>
+</div>
+
+<div class="section">
+  <h2>Windows Hello Credential</h2>
+  <button onclick="deleteHello()">Delete Hello Credential</button>
+</div>
+
+<div id="message"></div>
+
+<script>
+function showMsg(msg, isError) {
+  const el = document.getElementById('message');
+  el.textContent = msg;
+  el.className = isError ? 'error' : 'success';
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+async function rpcCall(method, params) {
+  if (!window.bwbioRpc) {
+    throw new Error('RPC runtime not ready yet');
+  }
+  return window.bwbioRpc.call(method, params);
+}
+
+async function refreshList() {
+  try {
+    const keys = await rpcCall('list', {});
+    const ul = document.getElementById('keys');
+    ul.innerHTML = '';
+    if (keys.length === 0) {
+      ul.innerHTML = '<li>No keys found.</li>';
+    } else {
+      keys.forEach(k => {
+        const li = document.createElement('li');
+        li.textContent = k;
+        ul.appendChild(li);
+      });
+    }
+  } catch (e) {
+    showMsg(e.message, true);
+  }
+}
+
+async function manualImport() {
+  const userId = document.getElementById('importUserId').value.trim();
+  const userKey = document.getElementById('importUserKey').value.trim();
+  if (!userId || !userKey) return showMsg('Enter both User ID and User Key', true);
+  try {
+    await rpcCall('import', { userId, userKey });
+    showMsg('Imported successfully', false);
+    refreshList();
+  } catch (e) {
+    showMsg(e.message, true);
+  }
+}
+
+async function exportKey() {
+  const userId = document.getElementById('manageUserId').value.trim();
+  if (!userId) return showMsg('Enter User ID', true);
+  try {
+    const key = await rpcCall('export', { userId });
+    prompt('User Key (base64) - copy it securely:', key);
+  } catch (e) {
+    showMsg(e.message, true);
+  }
+}
+
+async function deleteKey() {
+  const userId = document.getElementById('manageUserId').value.trim();
+  if (!userId) return showMsg('Enter User ID', true);
+  if (!confirm(`Delete stored key for ${userId}?`)) return;
+  try {
+    await rpcCall('delete', { userId });
+    showMsg('Deleted', false);
+    refreshList();
+  } catch (e) {
+    showMsg(e.message, true);
+  }
+}
+
+async function deleteHello() {
+  if (!confirm('Delete the Windows Hello credential? Existing stored keys will become undecryptable.')) return;
+  try {
+    await rpcCall('hello_delete', {});
+    showMsg('Hello credential deleted', false);
+  } catch (e) {
+    showMsg(e.message, true);
+  }
+}
+
+async function launchImporter() {
+  const vaultUrl = document.getElementById('vaultUrl').value.trim();
+  try {
+    await rpcCall('launch_vault_importer', vaultUrl ? { vaultUrl } : {});
+    showMsg('Vault importer opened', false);
+  } catch (e) {
+    showMsg(e.message, true);
+  }
+}
+
+function waitForRpc() {
+  if (window.bwbioRpc) {
+    window.bwbioRpc.onNotification = (method, _params) => {
+      if (method === 'ready') refreshList();
+    };
+    refreshList();
+  } else {
+    setTimeout(waitForRpc, 50);
+  }
+}
+
+waitForRpc();
+</script>
+</body>
+</html>

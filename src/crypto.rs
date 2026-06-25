@@ -12,7 +12,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use rand::{Rng, RngExt};
 use rsa::{Oaep, RsaPublicKey, pkcs8::DecodePublicKey};
 use sha1::Sha1;
-use sha2::Sha256;
+use sha2::{Digest, Sha256, Sha512};
 use subtle::ConstantTimeEq;
 
 pub fn base64_decode(input: &str) -> Result<Vec<u8>> {
@@ -51,6 +51,21 @@ impl Aes256CbcHmacKey {
         let mut mac_key = [0u8; 32];
         rng.fill_bytes(&mut enc_key);
         rng.fill_bytes(&mut mac_key);
+        Self { enc_key, mac_key }
+    }
+
+    /// Derive a deterministic AES-256-CBC + HMAC-SHA256 key from a seed.
+    ///
+    /// The seed is expected to be high-entropy and only obtainable through
+    /// Windows Hello (e.g. a KeyCredential signature). The same seed always
+    /// produces the same key, making Windows Hello the effective encryption
+    /// boundary rather than just an authentication gate.
+    pub fn from_seed(seed: &[u8]) -> Self {
+        let hash = Sha512::digest(seed);
+        let mut enc_key = [0u8; 32];
+        let mut mac_key = [0u8; 32];
+        enc_key.copy_from_slice(&hash[..32]);
+        mac_key.copy_from_slice(&hash[32..64]);
         Self { enc_key, mac_key }
     }
 

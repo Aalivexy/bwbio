@@ -22,17 +22,40 @@ serde_json = "1"
 sha1 = "0.11.0"
 sha2 = "0.11.0"
 subtle = "2"
-windows = { version = "0.62", features = [
-  "Security_Credentials_UI",
-  "Win32_Security_Cryptography",
-  "Win32_System_Threading",
-  "Win32_System_WinRT",
-  "Win32_UI_Input_KeyboardAndMouse",
+
+[dependencies.compio]
+version = "0.19"
+default-features = false
+features = ["time", "runtime"]
+
+[dependencies.windows]
+git = "https://github.com/microsoft/windows-rs.git"
+features = [
+  "Foundation",
+  "Security_Credentials",
+  "Security_Cryptography",
+  "Storage_Streams",
+  "UI",
+  "Win32_Foundation",
   "Win32_UI_WindowsAndMessaging",
-] }
-windows-future = "0.3"
-windows-registry = "0.6"
-windows-strings = "0.5"
+]
+
+[dependencies.windows-future]
+git = "https://github.com/microsoft/windows-rs.git"
+
+[dependencies.windows-registry]
+git = "https://github.com/microsoft/windows-rs.git"
+
+[dependencies.windows-strings]
+git = "https://github.com/microsoft/windows-rs.git"
+
+[dependencies.winio]
+git = "https://github.com/compio-rs/winio.git"
+default-features = false
+features = ["win32", "webview", "compio-compat"]
+
+[patch.crates-io]
+compio = { git = "https://github.com/compio-rs/compio.git" }
 
 [profile.release]
 strip = true

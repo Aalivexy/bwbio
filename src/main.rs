@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Aalivexy
 
-use bwbio::{browser::launch_native_messaging, cli::kmgr_cli, tui::tui_cli};
+use bwbio::{browser::launch_native_messaging, cli::kmgr_cli, webview_manager::run_manager};
 use std::{env::args, process::exit};
 
 fn main() {
     if args()
-        .collect::<Vec<_>>()
-        .get(1)
+        .nth(1)
         .is_some_and(|s| s.starts_with("chrome-extension://"))
     {
         launch_native_messaging().unwrap_or_else(|e| {
@@ -17,8 +16,11 @@ fn main() {
         return;
     }
 
-    if args().count() == 1 {
-        tui_cli();
+    if args().len() == 1 {
+        run_manager().unwrap_or_else(|e| {
+            eprintln!("Error running manager: {e}");
+            exit(1);
+        });
     } else {
         kmgr_cli();
     }

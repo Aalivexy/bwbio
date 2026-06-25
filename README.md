@@ -17,10 +17,11 @@ The official Bitwarden browser integration relies on the Electron desktop app. O
 
 ## How it works
 
-bwbio implements a Native Messaging host that speaks to the Bitwarden browser extension. It performs biometric-gated key release backed by Windows CNG + TPM:
+bwbio implements a Native Messaging host that speaks to the Bitwarden browser extension. It performs biometric-gated key release backed by Windows Hello:
 
-- Keys are encrypted with an RSA-2048 key stored in the Platform Crypto Provider (TPM) via CNG.
-- Windows Hello is used only for user presence verification (authentication), not for encryption/decryption. Once a process can access the TPM-resident key, it can decrypt the stored user key after a successful Windows Hello prompt.
+- The Bitwarden `userKey` is encrypted with a symmetric key that is derived from a Windows Hello signature.
+- The Windows Hello signature is deterministic for a fixed challenge and a given Hello credential, so the same successful authentication always re-derives the same decryption key.
+- The decryption key never leaves memory and is only available immediately after the user verifies through Windows Hello. Without the Hello signature, the stored key material cannot be decrypted.
 - The host name is `com.8bit.bitwarden` and messages are exchanged over stdio per the Native Messaging protocol.
 
 Security note: I am not a security professional. There has been no formal audit. All cryptography and key handling are best-effort and may contain mistakes. Please review before trusting with sensitive data.
@@ -29,7 +30,7 @@ Security note: I am not a security professional. There has been no formal audit.
 
 - Native Messaging host for Bitwarden (Chrome/Edge/Brave/Arc variants supported via allowed origins).
 - Biometric authentication via Windows Hello, auto-bringing the prompt to the foreground.
-- Key management CLI to import/export/delete per-user Bitwarden keys, backed by CNG/TPM.
+- Key management CLI to import/export/delete per-user Bitwarden keys, backed by Windows Hello.
 
 ## Supported platform
 
@@ -37,19 +38,36 @@ Security note: I am not a security professional. There has been no formal audit.
 
 ## IMPORTANT: permissions
 
-Do NOT run bwbio as Administrator. Run bwbio as the same user that runs your browser. The program writes registry entries under HKCU (Current User) and must be run without elevated privileges; running under an Administrator account or elevated context can prevent correct CNG/TPM unlocking and will not register the host for other users.
+Do NOT run bwbio as Administrator. Run bwbio as the same user that runs your browser. The program writes registry entries under HKCU (Current User) and must be run without elevated privileges; running under an Administrator account or elevated context can prevent correct Windows Hello unlocking and will not register the host for other users.
 
-## Quickstart — Interactive setup (recommended)
+## Quickstart
 
-Download the latest release, double-click the included `bwbio.exe`, and choose Install. Then it will run the installed `bwbio.exe` and prompt you to import the key.
-
-What the installer does: copies the exe to `%LOCALAPPDATA%\\bwbio`, writes `chrome.json`, and registers HKCU native messaging hosts.
+1. Place `bwbio.exe` in `%LOCALAPPDATA%\\bwbio`.
+2. Create a `chrome.json` manifest as described in [Manual install & registry](#manual-install--registry).
+3. Register the manifest under HKCU for your browser.
+4. Double-click `bwbio.exe` (or run it without arguments) to open the web-based manager, then use **Import from Bitwarden Web Vault** to store a key.
 
 ## Importing keys
 
-After installing the host, obtain two values from a logged-in Bitwarden web vault: the `userId` and the `userKey` (base64).
+The recommended way is to use the embedded web vault importer:
 
-Open the Web Vault, open Developer Tools → Console (F12), paste the snippet below and run it; the console will print two lines: first `userId`, then `userKey` (base64). Copy them separately and paste into the interactive installer's Import prompts (first -> User ID, second -> User Key). Do NOT paste both values together.
+```cmd
+bwbio.exe webview-import
+```
+
+This opens a WebView2 window on the Bitwarden web vault. Log in (to the official vault or a self-hosted instance), then click **Extract & Import**. bwbio injects the extraction JavaScript directly into the page, retrieves the `userId` and `userKey`, and imports them through Windows Hello without exposing the values to the clipboard.
+
+You can pass a custom vault URL as an argument or set `BW_VAULT_URL`:
+
+```cmd
+bwbio.exe webview-import https://vault.my-company.com
+set BW_VAULT_URL=https://vault.my-company.com
+bwbio.exe webview-import
+```
+
+### Manual fallback
+
+If you prefer, you can still extract the values manually from a logged-in Bitwarden web vault and use `bwbio.exe import`. Open the Web Vault, open Developer Tools → Console (F12), paste the snippet below and run it; the console will print `userId`, then `userKey` (base64).
 
 ```javascript
 let userId = await this.bitwardenContainerService.keyService.stateService.getActiveUserIdFromStorage();
@@ -61,7 +79,7 @@ console.log(userKey.keyB64);
 
 ### Clipboard & security
 
-These values are sensitive secrets. Only run the console snippet on a trusted machine and browser. After copying, clear or manage your clipboard (Win+V) and avoid leaving these values in shared logs or screenshots.
+These values are sensitive secrets. Only run the console snippet on a trusted machine and browser. After copying, clear or manage your clipboard (Win+V) and avoid leaving these values in shared logs or screenshots. The webview importer avoids the clipboard entirely.
 
 ## Manual install & registry
 
@@ -113,46 +131,44 @@ The executable will be at `target\\release\\bwbio.exe`.
 
 ## Uninstall
 
-Recommended: run the interactive setup wizard and choose Uninstall. The wizard will attempt to:
-
-- Remove the HKCU registry entries it created.
-- Remove the `keys` directory under the install location.
-- Remove the manifest file from the install directory.
-- Attempt to delete the CNG key used by bwbio.
-
-Manual uninstall (fallback):
+Manual uninstall:
 
 - Delete `%LOCALAPPDATA%\\bwbio` (or your chosen install dir).
 - Remove the manifest file and delete the registry values under HKCU described in Manual install.
-- Optionally delete the CNG key via the CLI if needed.
+- Optionally delete the Windows Hello credential via `bwbio.exe hello-delete`.
 
 ## Troubleshooting
 
 - If the console snippet fails or `this.bitwardenContainerService` is undefined, ensure you are on the Web Vault page. The snippet is a best-effort hint and may vary between versions.
-- If import fails during export/check operations, verify that you ran bwbio without elevation and that the CNG key exists and is accessible under your user.
+- If import or export fails, verify that you ran bwbio without elevation and that Windows Hello is available and configured for your user.
 
 ## Caveats and security notes
 
-- Windows Hello provides authentication only, not encryption; TPM/CNG keys may be accessed without an additional per-operation confirmation, so once a process can access the TPM-resident key it can attempt decryption after user presence.
+- The encryption key is derived from a Windows Hello signature. The same fixed challenge is signed on every operation, so anyone who can obtain the signature (by passing the Windows Hello prompt) can derive the key.
+- The Windows Hello prompt confirms user presence; it does not authorize a specific browser extension or operation beyond the Native Messaging origin check.
 - No code audit; cryptography may be flawed. Treat as experimental.
 - Native Messaging manifest and registry registration are per-user (HKCU). This program cannot register the host for all users.
 
-## Usage (CLI)
+## Usage
+
+Running `bwbio.exe` without arguments opens a web-based manager where you can import, export, list and delete keys.
+
+CLI commands are still available:
 
 ```text
 bwbio.exe list                    # list stored Bitwarden user keys
-bwbio.exe import <userId> <key>   # import a base64 user key for a user
-bwbio.exe export <userId>         # export (biometric required)
+bwbio.exe webview-import [url]    # import via embedded Bitwarden web vault (Windows Hello required)
+bwbio.exe import                  # import a base64 user key manually (interactive, Windows Hello required)
+bwbio.exe export <userId>         # export (Windows Hello required)
 bwbio.exe delete <userId>         # delete a stored key
-
-bwbio.exe cng list                # list CNG keys in the Platform provider
-bwbio.exe cng create <name>       # create an RSA-2048 key
-bwbio.exe cng delete <name>       # delete a CNG key
+bwbio.exe check <userId>          # check whether a stored key exists
+bwbio.exe hello-delete            # delete the Windows Hello credential
 ```
 
 Environment variables:
-- CNG_KEY_NAME: override the CNG key name (default: bw-bio)
+- HELLO_KEY_NAME: override the Windows Hello credential name (default: bwbio)
 - BW_KEY_DIR: override where encrypted user keys are stored
+- BW_VAULT_URL: default vault URL for `webview-import` (default: https://vault.bitwarden.com)
 
 ## Credits
 

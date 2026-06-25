@@ -2,8 +2,8 @@
 // Copyright (C) 2025 Aalivexy
 
 use crate::{
-    bio::{authenticate_with_biometrics, get_biometrics_status},
     crypto::{Aes256CbcHmacKey, rsa_encrypt},
+    hello::{authenticate, status},
     kmgr::KeyManager,
     proto::{EncString, EncryptedMessage, ResponseData, ResponseMessage},
 };
@@ -26,20 +26,22 @@ pub fn launch_native_messaging() -> Result<()> {
         "app_id": "com.8bit.bitwarden"
     }))?;
 
-    loop {
-        let len_buf = read_exact(&mut r, 4)?;
-        if len_buf.is_empty() {
-            break Ok(());
-        }
-        let len = u32::from_ne_bytes(len_buf.try_into().unwrap());
+    compio::runtime::Runtime::new()?.block_on(async {
+        loop {
+            let len_buf = read_exact(&mut r, 4)?;
+            if len_buf.is_empty() {
+                break Ok(());
+            }
+            let len = u32::from_ne_bytes(len_buf.try_into().unwrap());
 
-        let msg_buf = read_exact(&mut r, len as usize)?;
-        if msg_buf.is_empty() {
-            break Ok(());
-        }
+            let msg_buf = read_exact(&mut r, len as usize)?;
+            if msg_buf.is_empty() {
+                break Ok(());
+            }
 
-        parse_message(&msg_buf)?
-    }
+            parse_message(&msg_buf).await?;
+        }
+    })
 }
 
 fn send(msg: Value) -> Result<()> {
@@ -72,7 +74,7 @@ fn read_exact<R: Read>(reader: &mut R, buf_len: usize) -> Result<Vec<u8>> {
     }
 }
 
-fn parse_message(msg: &[u8]) -> Result<()> {
+async fn parse_message(msg: &[u8]) -> Result<()> {
     let msg = from_slice::<Value>(msg)?;
     let app_id = msg
         .get("appId")
@@ -105,45 +107,44 @@ fn parse_message(msg: &[u8]) -> Result<()> {
                 &enc_str.data()?,
             )?)?,
         )
+        .await
     }
 }
 
-fn handle_message(app_id: &str, msg: EncryptedMessage) -> Result<()> {
+async fn handle_message(app_id: &str, msg: EncryptedMessage) -> Result<()> {
     match msg.command() {
         "unlockWithBiometricsForUser" => {
             let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
-            KEY_MANAGER
-                .wait()
-                .export_key(user_id)
-                .and_then(|bw_key| {
-                    send_encrypted(
-                        app_id,
-                        ResponseMessage::with_key(
-                            "unlockWithBiometricsForUser",
-                            msg.message_id(),
-                            ResponseData::Bool(true),
-                            Some(bw_key),
-                        ),
-                    )
-                })
-                .or_else(|_| {
-                    send_encrypted(
-                        app_id,
-                        ResponseMessage::new(
-                            "unlockWithBiometricsForUser",
-                            msg.message_id(),
-                            ResponseData::Bool(false),
-                        ),
-                    )
-                })?;
+            match KEY_MANAGER.wait().export_key(user_id).await {
+                Ok(bw_key) => send_encrypted(
+                    app_id,
+                    ResponseMessage::with_key(
+                        "unlockWithBiometricsForUser",
+                        msg.message_id(),
+                        ResponseData::Bool(true),
+                        Some(bw_key),
+                    ),
+                )?,
+                Err(_) => send_encrypted(
+                    app_id,
+                    ResponseMessage::new(
+                        "unlockWithBiometricsForUser",
+                        msg.message_id(),
+                        ResponseData::Bool(false),
+                    ),
+                )?,
+            };
         }
         "authenticateWithBiometrics" => {
+            let available = authenticate(KEY_MANAGER.wait().key_name())
+                .await
+                .unwrap_or(false);
             send_encrypted(
                 app_id,
                 ResponseMessage::new(
                     "authenticateWithBiometrics",
                     msg.message_id(),
-                    ResponseData::Bool(authenticate_with_biometrics()),
+                    ResponseData::Bool(available),
                 ),
             )?;
         }
@@ -153,25 +154,26 @@ fn handle_message(app_id: &str, msg: EncryptedMessage) -> Result<()> {
                 ResponseMessage::new(
                     "getBiometricsStatus",
                     msg.message_id(),
-                    ResponseData::Number(get_biometrics_status()),
+                    ResponseData::Number(status(KEY_MANAGER.wait().key_name()).await),
                 ),
             )?;
         }
         "getBiometricsStatusForUser" => {
             let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
-            KEY_MANAGER
+            let hello_status = status(KEY_MANAGER.wait().key_name()).await;
+            let exists = KEY_MANAGER
                 .wait()
                 .check_key_exists(user_id)
-                .and_then(|exists| {
-                    send_encrypted(
-                        app_id,
-                        ResponseMessage::new(
-                            "getBiometricsStatusForUser",
-                            msg.message_id(),
-                            ResponseData::Number(if exists { 0 } else { 4 }),
-                        ),
-                    )
-                })?;
+                .unwrap_or(false);
+            let code = if hello_status == 0 && exists { 0 } else { 4 };
+            send_encrypted(
+                app_id,
+                ResponseMessage::new(
+                    "getBiometricsStatusForUser",
+                    msg.message_id(),
+                    ResponseData::Number(code),
+                ),
+            )?;
         }
         _ => {}
     }

@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Aalivexy
 
-use crate::cng::default_key_name;
-use crate::cng::{CngKey, CngProvider};
-use anyhow::Result;
+use crate::hello::{USER_KEY_CHALLENGE, derive_key, sign_challenge};
+use crate::proto::EncString;
+use anyhow::{Result, anyhow};
 use std::{
     env::current_exe,
-    fs::{create_dir_all, read, read_dir, remove_file, write},
+    fs::{create_dir_all, read_dir, read_to_string, remove_file, write},
     path::PathBuf,
 };
-use windows_strings::HSTRING;
+use windows::core::HSTRING;
 
+#[derive(Clone)]
 pub struct KeyManager {
-    cng_provider: CngProvider,
-    cng_key: CngKey,
+    key_name: HSTRING,
     bw_key_directory: PathBuf,
 }
 
 impl Default for KeyManager {
     fn default() -> Self {
         Self::new(
-            default_key_name(),
+            crate::hello::key_name(),
             current_exe()
                 .expect("Failed to get current executable path")
                 .parent()
@@ -32,24 +32,22 @@ impl Default for KeyManager {
 }
 
 impl KeyManager {
-    pub fn new(cng_key_name: HSTRING, bw_key_directory: PathBuf) -> Self {
-        let cng_provider = CngProvider::new().expect("Failed to create CNG provider");
-        let cng_key = cng_provider
-            .open_key(cng_key_name)
-            .expect("Failed to open CNG key");
+    pub fn new(key_name: HSTRING, bw_key_directory: PathBuf) -> Self {
         Self {
-            cng_provider,
-            cng_key,
+            key_name,
             bw_key_directory,
         }
     }
 
-    pub fn cng_provider(&self) -> &CngProvider {
-        &self.cng_provider
+    pub fn key_name(&self) -> &HSTRING {
+        &self.key_name
     }
 
-    pub fn cng_key(&self) -> &CngKey {
-        &self.cng_key
+    /// Acquire the encryption key by prompting Windows Hello. The key only
+    /// exists in memory and is re-derived on every import/export.
+    async fn encryption_key(&self) -> Result<crate::crypto::Aes256CbcHmacKey> {
+        let signature = sign_challenge(&self.key_name, USER_KEY_CHALLENGE).await?;
+        Ok(derive_key(&signature))
     }
 
     pub fn list_keys(&self) -> Result<Vec<String>> {
@@ -67,11 +65,12 @@ impl KeyManager {
         Ok(keys)
     }
 
-    pub fn import_key(&self, user_id: &str, bw_key: &str) -> Result<()> {
+    pub async fn import_key(&self, user_id: &str, bw_key: &str) -> Result<()> {
         create_dir_all(&self.bw_key_directory)?;
-        let encrypted = self.cng_key.encrypt(bw_key.as_bytes())?;
+        let key = self.encryption_key().await?;
+        let enc = key.encrypt(bw_key.as_bytes())?;
         let file_path = self.bw_key_directory.join(user_id);
-        write(file_path, encrypted)?;
+        write(file_path, serde_json::to_string(&enc)?)?;
         Ok(())
     }
 
@@ -80,12 +79,23 @@ impl KeyManager {
         Ok(file_path.exists())
     }
 
-    pub fn export_key(&self, user_id: &str) -> Result<String> {
+    pub async fn export_key(&self, user_id: &str) -> Result<String> {
         let file_path = self.bw_key_directory.join(user_id);
-        let encrypted = read(file_path)?;
-        let decrypted = self.cng_key.decrypt(&encrypted)?;
-        let bw_key = String::from_utf8(decrypted)?;
-        Ok(bw_key)
+        let enc_str: EncString = serde_json::from_str(&read_to_string(&file_path)?)?;
+        let key = self.encryption_key().await?;
+        let iv_vec = enc_str.iv()?;
+        let iv: &[u8; 16] = iv_vec
+            .as_slice()
+            .try_into()
+            .map_err(|_| anyhow!("invalid IV length"))?;
+        let mac_vec = enc_str.mac()?;
+        let mac: &[u8; 32] = mac_vec
+            .as_slice()
+            .try_into()
+            .map_err(|_| anyhow!("invalid MAC length"))?;
+        let data = enc_str.data()?;
+        let decrypted = key.decrypt(iv, mac, &data)?;
+        String::from_utf8(decrypted).map_err(|e| anyhow!("invalid UTF-8: {e}"))
     }
 
     pub fn delete_key(&self, user_id: &str) -> Result<()> {
