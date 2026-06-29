@@ -101,7 +101,7 @@ pub fn sign_challenge(name: &HSTRING, challenge: &[u8]) -> Result<Vec<u8>> {
         )
     }
 
-    buffer_to_vec(&result.Result()?)
+    read_buffer(&result.Result()?)
 }
 
 /// Perform a Windows Hello authentication and discard the signature.
@@ -135,7 +135,7 @@ pub fn derive_key(signature: &[u8]) -> Aes256CbcHmacKey {
     Aes256CbcHmacKey::from_seed(signature)
 }
 
-fn buffer_to_vec(buf: &IBuffer) -> Result<Vec<u8>> {
+fn read_buffer(buf: &IBuffer) -> Result<Vec<u8>> {
     let reader = DataReader::FromBuffer(buf)?;
     let len = buf.Length()? as usize;
     let mut bytes = vec![0u8; len];

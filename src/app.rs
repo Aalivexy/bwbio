@@ -353,8 +353,7 @@ impl ManagerModel {
     }
 
     fn selected_index(&self) -> Result<Option<usize>> {
-        let len = self.list.len()?;
-        for i in 0..len {
+        for i in 0..self.list.len()? {
             if self.list.is_selected(i)? {
                 return Ok(Some(i));
             }
