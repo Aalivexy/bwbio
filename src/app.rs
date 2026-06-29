@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2025 Aalivexy
+
 use crate::biometric::delete_credential;
 use crate::config::Config;
 use crate::key_manager::KeyManager;
@@ -6,7 +9,7 @@ use anyhow::Result;
 use windows::core::HSTRING;
 use winio::prelude::*;
 
-pub fn run_manager(config: Config) -> Result<()> {
+pub fn run(config: Config) -> Result<()> {
     let kmgr = KeyManager::new(config.key_name.clone(), config.key_dir);
 
     App::builder()
@@ -160,11 +163,11 @@ impl Component for ManagerModel {
             }
             Message::OpenVaultImport => {
                 self.window.set_visible(false)?;
-                let outcome = crate::import_modal::run_import(&self.vault_url).await;
+                let outcome = crate::import_modal::run(&self.vault_url).await;
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(crate::import_modal::ImportOutcome::Success { user_id, user_key }) => {
-                        match self.kmgr.store_key(&user_id, &user_key) {
+                        match self.kmgr.save_key(&user_id, &user_key) {
                             Ok(()) => {
                                 self.set_status(format!("Imported key for {user_id}"));
                                 self.refresh_list()?;
@@ -197,11 +200,11 @@ impl Component for ManagerModel {
             }
             Message::OpenManualAdd => {
                 self.window.set_visible(false)?;
-                let outcome = crate::add_key_modal::run_add_key().await;
+                let outcome = crate::add_key_modal::run().await;
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(Some((user_id, user_key))) => {
-                        match self.kmgr.store_key(&user_id, &user_key) {
+                        match self.kmgr.save_key(&user_id, &user_key) {
                             Ok(()) => {
                                 self.set_status(format!("Imported key for {user_id}"));
                                 self.refresh_list()?;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Aalivexy
 
-use bwbio::{app::run_manager, config::Config, native_messaging::NativeMessagingSession};
+use bwbio::{app, config::Config, native_messaging::NativeMessagingSession};
 use std::env::args;
 
 fn main() -> anyhow::Result<()> {
@@ -12,6 +12,6 @@ fn main() -> anyhow::Result<()> {
     {
         NativeMessagingSession::new(config).run()
     } else {
-        run_manager(config)
+        app::run(config)
     }
 }

@@ -49,7 +49,7 @@ impl KeyManager {
         Ok(keys)
     }
 
-    pub fn store_key(&self, user_id: &str, bw_key: &str) -> Result<()> {
+    pub fn save_key(&self, user_id: &str, bw_key: &str) -> Result<()> {
         create_dir_all(&self.bw_key_directory)?;
         let key = self.encryption_key()?;
         let enc = key.encrypt(bw_key.as_bytes())?;
@@ -58,7 +58,7 @@ impl KeyManager {
         Ok(())
     }
 
-    pub fn check_key_exists(&self, user_id: &str) -> Result<bool> {
+    pub fn key_exists(&self, user_id: &str) -> Result<bool> {
         Ok(self.bw_key_directory.join(user_id).exists())
     }
 
@@ -66,7 +66,11 @@ impl KeyManager {
         let file_path = self.bw_key_directory.join(user_id);
         let enc_str: EncString = serde_json::from_str(&read_to_string(&file_path)?)?;
         let key = self.encryption_key()?;
-        let decrypted = key.decrypt(&enc_str.iv_array()?, &enc_str.mac_array()?, &enc_str.data()?)?;
+        let decrypted = key.decrypt(
+            &enc_str.iv_array()?,
+            &enc_str.mac_array()?,
+            &enc_str.data()?,
+        )?;
         String::from_utf8(decrypted).map_err(|e| anyhow!("invalid UTF-8: {e}"))
     }
 

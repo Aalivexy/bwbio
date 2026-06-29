@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2025 Aalivexy
+
 use crate::util::center_point;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -21,7 +24,7 @@ pub enum ImportOutcome {
     Cancelled,
 }
 
-pub async fn run_import(url: &str) -> Result<ImportOutcome> {
+pub async fn run(url: &str) -> Result<ImportOutcome> {
     ImportModel::run_until_event(url.to_string()).await
 }
 
@@ -153,8 +156,8 @@ impl Component for ImportModel {
                     .run_javascript("window._bwbioImportResult || 'null'")
                     .await?;
                 if result != "null" {
-                    let payload: VaultPayload = serde_json::from_str(&result)
-                        .context("failed to parse vault result")?;
+                    let payload: VaultPayload =
+                        serde_json::from_str(&result).context("failed to parse vault result")?;
                     self.done = true;
                     eprintln!("[bwbio import] vault key received for {}", payload.user_id);
                     self.window.set_visible(false)?;

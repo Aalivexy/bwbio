@@ -41,7 +41,7 @@ fn open_result(name: &HSTRING) -> Result<KeyCredentialRetrievalResult> {
 }
 
 /// Open an existing Windows Hello credential without creating one.
-pub fn get_credential(name: &HSTRING) -> Result<Option<KeyCredential>> {
+pub fn open_credential(name: &HSTRING) -> Result<Option<KeyCredential>> {
     let result = open_result(name)?;
     if result.Status()? == KeyCredentialStatus::Success {
         Ok(Some(result.Credential()?))
@@ -52,7 +52,7 @@ pub fn get_credential(name: &HSTRING) -> Result<Option<KeyCredential>> {
 
 /// Open an existing credential, creating it (with user consent) if necessary.
 pub fn ensure_credential(name: &HSTRING) -> Result<KeyCredential> {
-    if let Some(credential) = get_credential(name)? {
+    if let Some(credential) = open_credential(name)? {
         return Ok(credential);
     }
 
@@ -122,7 +122,7 @@ pub fn status(name: &HSTRING) -> i32 {
     match is_supported() {
         Ok(false) => 4,
         Err(_) => 5,
-        Ok(true) => match get_credential(name) {
+        Ok(true) => match open_credential(name) {
             Ok(Some(_)) => 0,
             Ok(None) => 4,
             Err(_) => 5,

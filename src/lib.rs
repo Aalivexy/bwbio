@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2025 Aalivexy
+
 pub mod add_key_modal;
 pub mod app;
 pub mod biometric;

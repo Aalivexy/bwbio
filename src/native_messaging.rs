@@ -42,7 +42,8 @@ impl NativeMessagingSession {
 
     fn send(&mut self, msg: Value) -> Result<()> {
         let serialized = to_vec(&msg)?;
-        self.writer.write_all(&(serialized.len() as u32).to_ne_bytes())?;
+        self.writer
+            .write_all(&(serialized.len() as u32).to_ne_bytes())?;
         self.writer.write_all(&serialized)?;
         self.writer.flush()?;
         Ok(())
@@ -165,7 +166,7 @@ impl NativeMessagingSession {
             "getBiometricsStatusForUser" => {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
                 let hello_status = status(self.kmgr.key_name());
-                let exists = self.kmgr.check_key_exists(user_id)?;
+                let exists = self.kmgr.key_exists(user_id)?;
                 let code = if hello_status == 0 && exists { 0 } else { 4 };
                 self.send_encrypted(
                     app_id,

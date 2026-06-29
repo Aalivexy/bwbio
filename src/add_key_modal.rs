@@ -1,10 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2025 Aalivexy
+
 use crate::util::center_point;
 use anyhow::Result;
 use winio::prelude::*;
 
 /// Run the add-key modal. Returns `Some((user_id, user_key))` on success,
 /// `None` if cancelled.
-pub async fn run_add_key() -> Result<Option<(String, String)>> {
+pub async fn run() -> Result<Option<(String, String)>> {
     AddKeyModel::run_until_event(()).await
 }
 

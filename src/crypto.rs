@@ -9,7 +9,7 @@ use aes::{
 use anyhow::{Result, anyhow};
 use base64::Engine;
 use hmac::{Hmac, KeyInit, Mac};
-use rand::{Rng, RngExt};
+use rand::RngExt;
 use rsa::{Oaep, RsaPublicKey, pkcs8::DecodePublicKey};
 use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha512};
@@ -33,10 +33,13 @@ pub fn rsa_encrypt(public_key_b64: &str, message: &[u8]) -> Result<String> {
 }
 
 pub fn generate_mac(mac_key: &[u8; 32], iv: &[u8; 16], data: &[u8]) -> Result<[u8; 32]> {
-    let mut hmac = Hmac::<Sha256>::new_from_slice(mac_key).unwrap();
+    let mut hmac =
+        Hmac::<Sha256>::new_from_slice(mac_key).expect("HMAC-SHA256 key must be 32 bytes");
     hmac.update(iv);
     hmac.update(data);
-    Ok((*hmac.finalize().into_bytes()).try_into().unwrap())
+    Ok((*hmac.finalize().into_bytes())
+        .try_into()
+        .expect("HMAC-SHA256 output is 32 bytes"))
 }
 
 pub struct Aes256CbcHmacKey {
@@ -47,11 +50,10 @@ pub struct Aes256CbcHmacKey {
 impl Aes256CbcHmacKey {
     pub fn random() -> Self {
         let mut rng = rand::rng();
-        let mut enc_key = [0u8; 32];
-        let mut mac_key = [0u8; 32];
-        rng.fill_bytes(&mut enc_key);
-        rng.fill_bytes(&mut mac_key);
-        Self { enc_key, mac_key }
+        Self {
+            enc_key: rng.random::<[u8; 32]>(),
+            mac_key: rng.random::<[u8; 32]>(),
+        }
     }
 
     /// Derive a deterministic AES-256-CBC + HMAC-SHA256 key from a seed.
