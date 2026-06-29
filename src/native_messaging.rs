@@ -6,7 +6,7 @@ use crate::config::Config;
 use crate::crypto::{Aes256CbcHmacKey, rsa_encrypt};
 use crate::key_manager::KeyManager;
 use crate::protocol::{EncString, EncryptedMessage, ResponseData, ResponseMessage};
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Result, anyhow};
 use serde_json::{Value, from_slice, from_value, json, to_vec};
 use std::io::{BufReader, ErrorKind, Read, Stdin, Stdout, Write, stdin, stdout};
 
@@ -61,16 +61,12 @@ impl NativeMessagingSession {
     }
 
     fn read_message(&mut self) -> Result<Option<Vec<u8>>> {
-        let Some(len_buf) = self.read_n(4)? else {
-            return Ok(None);
-        };
-        let len = u32::from_ne_bytes(
-            len_buf
-                .as_slice()
-                .try_into()
-                .context("invalid message length")?,
-        );
-        self.read_n(len as usize)
+        let mut len_buf = [0u8; 4];
+        match self.reader.read_exact(&mut len_buf) {
+            Ok(()) => self.read_n(u32::from_ne_bytes(len_buf) as usize),
+            Err(e) if e.kind() == ErrorKind::UnexpectedEof => Ok(None),
+            Err(e) => Err(e.into()),
+        }
     }
 
     fn read_n(&mut self, n: usize) -> Result<Option<Vec<u8>>> {

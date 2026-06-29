@@ -198,9 +198,8 @@ impl Component for ManagerModel {
                 Ok(true)
             }
             Message::KeySelected => {
-                let selected = self.selected_index()?;
-                self.selected = selected;
-                if let Some(i) = selected {
+                self.selected = self.selected_index()?;
+                if let Some(i) = self.selected {
                     if let Ok(key) = self.list.get(i) {
                         self.selected_label.set_text(format!("Selected: {key}"))?;
                     }
@@ -217,7 +216,7 @@ impl Component for ManagerModel {
                 };
                 let user_id = self.list.get(idx)?;
                 if !self
-                    .confirm("Delete Key", &format!("Delete stored key for {user_id}?"))
+                    .confirm_yes("Delete Key", &format!("Delete stored key for {user_id}?"))
                     .await?
                 {
                     return Ok(false);
@@ -238,29 +237,23 @@ impl Component for ManagerModel {
             }
             Message::DeleteHello => {
                 if !self
-                    .confirm(
+                    .confirm_yes(
                         "Delete Windows Hello Credential",
                         "Delete the Windows Hello credential used by bwbio?",
                     )
                     .await?
-                {
-                    return Ok(false);
-                }
-                if !self
-                    .confirm(
-                        "Warning",
-                        "Stored keys will become undecryptable. Continue?",
-                    )
-                    .await?
-                {
-                    return Ok(false);
-                }
-                if !self
-                    .confirm_yes(
-                        "Final Confirmation",
-                        "Are you absolutely sure? This cannot be reversed.",
-                    )
-                    .await?
+                    || !self
+                        .confirm_yes(
+                            "Warning",
+                            "Stored keys will become undecryptable. Continue?",
+                        )
+                        .await?
+                    || !self
+                        .confirm_yes(
+                            "Final Confirmation",
+                            "Are you absolutely sure? This cannot be reversed.",
+                        )
+                        .await?
                 {
                     return Ok(false);
                 }
@@ -319,16 +312,6 @@ impl ManagerModel {
             .show(&self.window)
             .await?;
         Ok(())
-    }
-
-    async fn confirm(&self, title: &str, msg: &str) -> Result<bool> {
-        Ok(MessageBox::new()
-            .title(title)
-            .message(msg)
-            .buttons(MessageBoxButton::Ok | MessageBoxButton::Cancel)
-            .show(&self.window)
-            .await?
-            == MessageBoxResponse::Ok)
     }
 
     async fn confirm_yes(&self, title: &str, msg: &str) -> Result<bool> {

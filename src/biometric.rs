@@ -28,11 +28,10 @@ pub fn is_supported() -> Result<bool> {
 /// prompt is parented to the active application (e.g. the browser or the bwbio
 /// manager window).
 pub fn foreground_window_id() -> WindowId {
-    unsafe {
-        let hwnd = GetForegroundWindow();
-        WindowId {
-            Value: hwnd.0 as u64,
-        }
+    // SAFETY: GetForegroundWindow is safe to call, and we only use the HWND value to construct a WindowId.
+    let hwnd = unsafe { GetForegroundWindow() };
+    WindowId {
+        Value: hwnd.0 as u64,
     }
 }
 

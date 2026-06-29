@@ -29,29 +29,25 @@ impl KeyManager {
         &self.key_name
     }
 
-    fn derive_encryption_key(&self) -> Result<Aes256CbcHmacKey> {
+    fn prompt_for_encryption_key(&self) -> Result<Aes256CbcHmacKey> {
         let signature = sign_challenge(&self.key_name, USER_KEY_CHALLENGE)?;
         Ok(Aes256CbcHmacKey::from_seed(&signature))
     }
 
     pub fn list(&self) -> Result<Vec<String>> {
-        let mut keys = Vec::new();
-        if self.bw_key_directory.exists() {
-            for entry in read_dir(&self.bw_key_directory)? {
-                let entry = entry?;
-                if entry.file_type()?.is_file()
-                    && let Some(name) = entry.file_name().to_str()
-                {
-                    keys.push(name.to_string());
-                }
-            }
+        if !self.bw_key_directory.exists() {
+            return Ok(Vec::new());
         }
-        Ok(keys)
+        Ok(read_dir(&self.bw_key_directory)?
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| entry.file_type().ok().is_some_and(|t| t.is_file()))
+            .filter_map(|entry| entry.file_name().to_str().map(String::from))
+            .collect())
     }
 
     pub fn save(&self, user_id: &str, bw_key: &str) -> Result<()> {
         create_dir_all(&self.bw_key_directory)?;
-        let key = self.derive_encryption_key()?;
+        let key = self.prompt_for_encryption_key()?;
         let enc = key.encrypt(bw_key.as_bytes())?;
         let file_path = self.bw_key_directory.join(user_id);
         write(file_path, serde_json::to_string(&enc)?)?;
@@ -65,7 +61,7 @@ impl KeyManager {
     pub fn load(&self, user_id: &str) -> Result<String> {
         let file_path = self.bw_key_directory.join(user_id);
         let enc_str: EncString = serde_json::from_str(&read_to_string(&file_path)?)?;
-        let key = self.derive_encryption_key()?;
+        let key = self.prompt_for_encryption_key()?;
         let decrypted = key.decrypt(&enc_str)?;
         String::from_utf8(decrypted).context("invalid UTF-8")
     }
