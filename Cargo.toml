@@ -26,7 +26,7 @@ subtle = "2"
 [dependencies.compio]
 version = "0.19"
 default-features = false
-features = ["time", "runtime"]
+features = ["runtime", "time"]
 
 [dependencies.windows]
 git = "https://github.com/microsoft/windows-rs.git"
@@ -52,7 +52,13 @@ git = "https://github.com/microsoft/windows-rs.git"
 [dependencies.winio]
 git = "https://github.com/compio-rs/winio.git"
 default-features = false
-features = ["win32", "webview", "compio-compat"]
+features = [
+  "webview",
+  "winui",
+  "winui-content-dialog",
+  "winui-enable-cbs",
+  "winui-webview-system",
+]
 
 [patch.crates-io]
 compio = { git = "https://github.com/compio-rs/compio.git" }

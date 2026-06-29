@@ -1,12 +1,9 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2025 Aalivexy
-
+pub mod add_key_modal;
 pub mod browser;
 pub mod cli;
 pub mod crypto;
 pub mod hello;
+pub mod import_modal;
 pub mod kmgr;
+pub mod manager;
 pub mod proto;
-pub mod rpc;
-pub mod webview_import;
-pub mod webview_manager;

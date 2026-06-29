@@ -65,9 +65,9 @@ checksum = "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000"
 
 [[package]]
 name = "anyhow"
-version = "1.0.102"
+version = "1.0.103"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
+checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 
 [[package]]
 name = "argh"
@@ -105,24 +105,6 @@ name = "arrayvec"
 version = "0.7.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f02882884d3e1bc524fb12c79f107f6ad0e1cfd498c536ffb494301740995dfe"
-
-[[package]]
-name = "async-io"
-version = "2.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "456b8a8feb6f42d237746d4b3e9a178494627745c3c56c6ea55d92ba50d026fc"
-dependencies = [
- "autocfg",
- "cfg-if",
- "concurrent-queue",
- "futures-io",
- "futures-lite",
- "parking",
- "polling",
- "rustix",
- "slab",
- "windows-sys 0.61.2",
-]
 
 [[package]]
 name = "async-stream"
@@ -315,9 +297,9 @@ checksum = "613afe47fcd5fac7ccf1db93babcb082c5994d996f20b8b159f2ad1658eb5724"
 
 [[package]]
 name = "chacha20"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f8d983286843e49675a4b7a2d174efe136dc93a18d69130dd18198a6c167601"
+checksum = "d524456ba66e72eb8b115ff89e01e497f8e6d11d78b70b1aa13c0fbd97540a81"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -390,13 +372,10 @@ dependencies = [
 [[package]]
 name = "compio"
 version = "0.19.1"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "compio-buf",
- "compio-compat",
  "compio-driver",
- "compio-fs",
- "compio-io",
  "compio-log 0.2.0 (git+https://github.com/compio-rs/compio.git)",
  "compio-runtime",
 ]
@@ -404,7 +383,7 @@ dependencies = [
 [[package]]
 name = "compio-buf"
 version = "0.8.3"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "arrayvec",
  "bytes",
@@ -412,26 +391,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "compio-compat"
-version = "0.1.0"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
-dependencies = [
- "async-io",
- "compio-driver",
- "compio-log 0.2.0 (git+https://github.com/compio-rs/compio.git)",
- "compio-runtime",
- "futures-channel",
- "futures-util",
- "mod_use",
- "rustix",
- "windows-sys 0.61.2",
- "windows-threading 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
-]
-
-[[package]]
 name = "compio-driver"
 version = "0.12.3"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "bitflags",
  "cfg_aliases",
@@ -457,7 +419,7 @@ dependencies = [
 [[package]]
 name = "compio-executor"
 version = "0.1.2"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "compio-log 0.2.0 (git+https://github.com/compio-rs/compio.git)",
  "compio-send-wrapper",
@@ -467,27 +429,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "compio-fs"
-version = "0.12.0"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
-dependencies = [
- "cfg_aliases",
- "compio-buf",
- "compio-driver",
- "compio-io",
- "compio-runtime",
- "futures-util",
- "libc",
- "pin-project-lite",
- "rustix",
- "widestring",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "compio-io"
 version = "0.10.1"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "compio-buf",
  "futures-util",
@@ -508,7 +452,7 @@ dependencies = [
 [[package]]
 name = "compio-log"
 version = "0.2.0"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "tracing",
 ]
@@ -516,7 +460,7 @@ dependencies = [
 [[package]]
 name = "compio-runtime"
 version = "0.12.2"
-source = "git+https://github.com/compio-rs/compio.git#aa6cc46e2c3eca72fb6b096d722771043fc99c4e"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "compio-buf",
  "compio-driver",
@@ -932,16 +876,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cecba35d7ad927e23624b22ad55235f2239cfa44fd10428eecbeba6d6a717718"
 
 [[package]]
-name = "futures-lite"
-version = "2.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f78e10609fe0e0b3f4157ffab1876319b5b0db102a2c60dc4626306dc46b44ad"
-dependencies = [
- "futures-core",
- "pin-project-lite",
-]
-
-[[package]]
 name = "futures-macro"
 version = "0.3.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1150,29 +1084,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "glib-unix"
-version = "0.22.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3db68f55ecfbf2264595fe399760f12bf14e2f8984969b73fae2f13b1dec0f50"
-dependencies = [
- "futures-core",
- "glib",
- "glib-unix-sys",
- "libc",
-]
-
-[[package]]
-name = "glib-unix-sys"
-version = "0.22.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1f253bc9d43252b0e746e350c5993e0ca59d81595d81e7f9f1dff8ce6ff11c3"
-dependencies = [
- "glib-sys",
- "libc",
- "system-deps",
-]
-
-[[package]]
 name = "glob"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1339,9 +1250,9 @@ dependencies = [
 
 [[package]]
 name = "hybrid-array"
-version = "0.4.12"
+version = "0.4.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9155a582abd142abc056962c29e3ce5ff2ad5469f4246b537ed42c5deba857da"
+checksum = "818356c5132c1fede50f837ca96afbe78ff42413047f4abb886217845e1b6c8c"
 dependencies = [
  "typenum",
 ]
@@ -2051,12 +1962,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "parking"
-version = "2.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
-
-[[package]]
 name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2609,9 +2514,9 @@ dependencies = [
 
 [[package]]
 name = "taffy"
-version = "0.10.1"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aea22054047c16c3f34d3ac473a2170be1424b1115b2a3adcf28cfb067c88859"
+checksum = "dfde4e2f8595f222ceaae1fb16b4963952e9b33e358869dc4cd6316b0e0790cd"
 dependencies = [
  "arrayvec",
  "grid",
@@ -2985,7 +2890,7 @@ dependencies = [
 [[package]]
 name = "windows"
 version = "0.62.2"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-collections 0.3.2 (git+https://github.com/microsoft/windows-rs.git)",
  "windows-core 0.62.2 (git+https://github.com/microsoft/windows-rs.git)",
@@ -3007,7 +2912,7 @@ dependencies = [
 [[package]]
 name = "windows-collections"
 version = "0.3.2"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-core 0.62.2 (git+https://github.com/microsoft/windows-rs.git)",
 ]
@@ -3028,7 +2933,7 @@ dependencies = [
 [[package]]
 name = "windows-core"
 version = "0.62.2"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-implement 0.60.2 (git+https://github.com/microsoft/windows-rs.git)",
  "windows-interface 0.59.3 (git+https://github.com/microsoft/windows-rs.git)",
@@ -3051,7 +2956,7 @@ dependencies = [
 [[package]]
 name = "windows-future"
 version = "0.3.2"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-core 0.62.2 (git+https://github.com/microsoft/windows-rs.git)",
  "windows-link 0.2.1 (git+https://github.com/microsoft/windows-rs.git)",
@@ -3072,7 +2977,7 @@ dependencies = [
 [[package]]
 name = "windows-implement"
 version = "0.60.2"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3093,7 +2998,7 @@ dependencies = [
 [[package]]
 name = "windows-interface"
 version = "0.59.3"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3109,7 +3014,7 @@ checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
 [[package]]
 name = "windows-link"
 version = "0.2.1"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 
 [[package]]
 name = "windows-numerics"
@@ -3124,7 +3029,7 @@ dependencies = [
 [[package]]
 name = "windows-numerics"
 version = "0.3.1"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-core 0.62.2 (git+https://github.com/microsoft/windows-rs.git)",
  "windows-link 0.2.1 (git+https://github.com/microsoft/windows-rs.git)",
@@ -3133,7 +3038,7 @@ dependencies = [
 [[package]]
 name = "windows-reference"
 version = "0.1.0"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-core 0.62.2 (git+https://github.com/microsoft/windows-rs.git)",
  "windows-time",
@@ -3153,7 +3058,7 @@ dependencies = [
 [[package]]
 name = "windows-registry"
 version = "0.6.1"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-link 0.2.1 (git+https://github.com/microsoft/windows-rs.git)",
  "windows-result 0.4.1 (git+https://github.com/microsoft/windows-rs.git)",
@@ -3172,7 +3077,7 @@ dependencies = [
 [[package]]
 name = "windows-result"
 version = "0.4.1"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-link 0.2.1 (git+https://github.com/microsoft/windows-rs.git)",
 ]
@@ -3189,7 +3094,7 @@ dependencies = [
 [[package]]
 name = "windows-strings"
 version = "0.5.1"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-link 0.2.1 (git+https://github.com/microsoft/windows-rs.git)",
 ]
@@ -3249,7 +3154,7 @@ dependencies = [
 [[package]]
 name = "windows-threading"
 version = "0.2.1"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-link 0.2.1 (git+https://github.com/microsoft/windows-rs.git)",
 ]
@@ -3257,7 +3162,7 @@ dependencies = [
 [[package]]
 name = "windows-time"
 version = "0.1.0"
-source = "git+https://github.com/microsoft/windows-rs.git#3264a0ab9f10aeb7ef1d245c31b4952c9bd43c43"
+source = "git+https://github.com/microsoft/windows-rs.git#4e3e9154cccadfb8575a363abb0855fa5b109b90"
 dependencies = [
  "windows-core 0.62.2 (git+https://github.com/microsoft/windows-rs.git)",
  "windows-link 0.2.1 (git+https://github.com/microsoft/windows-rs.git)",
@@ -3313,13 +3218,12 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
 name = "winio"
-version = "0.12.0-rc.5"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.12.0-rc.6"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "android-activity",
  "cfg-if",
  "cfg_aliases",
- "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "futures-util",
@@ -3342,12 +3246,12 @@ dependencies = [
 [[package]]
 name = "winio-callback"
 version = "0.1.2"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 
 [[package]]
 name = "winio-elm"
 version = "0.6.0-rc.1"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "async-stream",
  "futures-util",
@@ -3362,7 +3266,7 @@ dependencies = [
 [[package]]
 name = "winio-handle"
 version = "0.7.0-rc.2"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "cfg-if",
  "gtk4",
@@ -3378,7 +3282,7 @@ dependencies = [
 [[package]]
 name = "winio-layout"
 version = "0.3.0-rc.1"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "paste",
  "taffy",
@@ -3389,7 +3293,7 @@ dependencies = [
 [[package]]
 name = "winio-pollable"
 version = "0.5.0-rc.3"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "futures-util",
  "scoped-tls",
@@ -3399,7 +3303,7 @@ dependencies = [
 [[package]]
 name = "winio-primitive"
 version = "0.2.0"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "bitflags",
  "euclid",
@@ -3408,10 +3312,11 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-android"
-version = "0.1.0-rc.3"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.1.0-rc.4"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "android-activity",
+ "base64",
  "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
@@ -3423,7 +3328,6 @@ dependencies = [
  "jni-min-helper",
  "ndk-sys",
  "oneshot",
- "rustix",
  "thiserror 2.0.18",
  "time",
  "winio-callback",
@@ -3434,12 +3338,11 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-app-kit"
-version = "0.6.0-rc.3"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.6.0-rc.4"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "arrayvec",
  "block2",
- "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "image",
@@ -3464,8 +3367,8 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-apple-common"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
@@ -3483,18 +3386,14 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-gtk"
-version = "0.6.0-rc.3"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.6.0-rc.4"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
- "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
- "futures-util",
- "glib-unix",
  "gtk4",
  "image",
  "inherit-methods-macro",
- "local-sync",
  "pangocairo",
  "thiserror 2.0.18",
  "time",
@@ -3507,11 +3406,10 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-qt"
-version = "0.6.0-rc.4"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.6.0-rc.5"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "bitflags",
- "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "cxx",
@@ -3532,11 +3430,10 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-ui-kit"
-version = "0.1.0-rc.3"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.1.0-rc.4"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "block2",
- "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "dispatch2",
@@ -3564,11 +3461,10 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-win32"
-version = "0.6.0-rc.4"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.6.0-rc.5"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "arrayvec",
- "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "futures-util",
@@ -3593,8 +3489,8 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-windows-common"
-version = "0.7.0-rc.3"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.7.0-rc.4"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "cfg-if",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -3615,10 +3511,9 @@ dependencies = [
 
 [[package]]
 name = "winio-ui-winui"
-version = "0.6.0-rc.3"
-source = "git+https://github.com/compio-rs/winio.git#94a2a4005e8c4345d3f6d42191c80a8c055fd129"
+version = "0.6.0-rc.4"
+source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
- "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "futures-util",
@@ -3653,9 +3548,9 @@ dependencies = [
 
 [[package]]
 name = "winio-winui3"
-version = "0.4.0"
+version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6922a3a7917762ae33bd04b85096f710e40fd5c6e89edb8f7f9a436592b6be7"
+checksum = "88860a7e2a56971b71081da174456636a211f08802afe5e27146d53fbe017106"
 dependencies = [
  "windows 0.62.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "windows-collections 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",

@@ -3,16 +3,11 @@
 
     console.log("[bwbio] vault watcher script executing");
 
-    if (!window.bwbioRpc) {
-        console.error("[bwbio] bwbioRpc runtime is not available");
-        return;
-    }
-
-    if (window.bwbioVaultWatcher) {
+    if (window._bwbioVaultWatcher) {
         console.log("[bwbio] watcher already present, skipping");
         return;
     }
-    window.bwbioVaultWatcher = true;
+    window._bwbioVaultWatcher = true;
     console.log("[bwbio] vault watcher starting");
 
     const CHECK_INTERVAL_MS = 500;
@@ -84,8 +79,8 @@
             console.log("[bwbio] watch attempt", attempt);
             const result = await tryExtract();
             if (result.ready) {
-                console.log("[bwbio] vault_ready notify:", result.userId);
-                window.bwbioRpc.notify("vault_ready", {
+                console.log("[bwbio] vault_ready for:", result.userId);
+                window._bwbioImportResult = JSON.stringify({
                     userId: result.userId,
                     userKey: result.userKey
                 });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Aalivexy
 
-use bwbio::{browser::launch_native_messaging, cli::kmgr_cli, webview_manager::run_manager};
+use bwbio::{browser::launch_native_messaging, cli::kmgr_cli, manager::run_manager};
 use std::{env::args, process::exit};
 
 fn main() {
