@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Aalivexy
 
+use crate::biometric::{USER_KEY_CHALLENGE, derive_key, sign_challenge};
 use crate::crypto::Aes256CbcHmacKey;
-use crate::hello::{USER_KEY_CHALLENGE, derive_key, sign_challenge};
-use crate::proto::EncString;
+use crate::protocol::EncString;
 use anyhow::{Result, anyhow};
 use std::{
     fs::{create_dir_all, read_dir, read_to_string, remove_file, write},
@@ -49,7 +49,7 @@ impl KeyManager {
         Ok(keys)
     }
 
-    pub fn import_key(&self, user_id: &str, bw_key: &str) -> Result<()> {
+    pub fn store_key(&self, user_id: &str, bw_key: &str) -> Result<()> {
         create_dir_all(&self.bw_key_directory)?;
         let key = self.encryption_key()?;
         let enc = key.encrypt(bw_key.as_bytes())?;
@@ -62,22 +62,11 @@ impl KeyManager {
         Ok(self.bw_key_directory.join(user_id).exists())
     }
 
-    pub fn export_key(&self, user_id: &str) -> Result<String> {
+    pub fn load_key(&self, user_id: &str) -> Result<String> {
         let file_path = self.bw_key_directory.join(user_id);
         let enc_str: EncString = serde_json::from_str(&read_to_string(&file_path)?)?;
         let key = self.encryption_key()?;
-        let iv_vec = enc_str.iv()?;
-        let iv: &[u8; 16] = iv_vec
-            .as_slice()
-            .try_into()
-            .map_err(|_| anyhow!("invalid IV length"))?;
-        let mac_vec = enc_str.mac()?;
-        let mac: &[u8; 32] = mac_vec
-            .as_slice()
-            .try_into()
-            .map_err(|_| anyhow!("invalid MAC length"))?;
-        let data = enc_str.data()?;
-        let decrypted = key.decrypt(iv, mac, &data)?;
+        let decrypted = key.decrypt(&enc_str.iv_array()?, &enc_str.mac_array()?, &enc_str.data()?)?;
         String::from_utf8(decrypted).map_err(|e| anyhow!("invalid UTF-8: {e}"))
     }
 

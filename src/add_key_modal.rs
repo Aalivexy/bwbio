@@ -1,3 +1,4 @@
+use crate::util::center_point;
 use anyhow::Result;
 use winio::prelude::*;
 
@@ -33,21 +34,13 @@ impl Component for AddKeyModel {
     type Message = AddKeyMessage;
 
     async fn init(_init: Self::Init<'_>, _sender: &ComponentSender<Self>) -> Result<Self> {
-        let monitors = Monitor::all()?;
         let window_size = Size::new(400.0, 240.0);
 
         init! {
             window: Window = (()) => {
                 text: "Add Key",
                 size: window_size,
-                loc: {
-                    if let Some(monitor) = monitors.first() {
-                        let region = monitor.client_scaled();
-                        region.origin + region.size / 2.0 - window_size / 2.0
-                    } else {
-                        Point::zero()
-                    }
-                },
+                loc: center_point(window_size)?,
             },
             user_id_edit: Edit = (&window) => {
                 tooltip: "User ID (email)",

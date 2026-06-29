@@ -1,6 +1,7 @@
+use crate::biometric::delete_credential;
 use crate::config::Config;
-use crate::hello::delete_credential;
-use crate::kmgr::KeyManager;
+use crate::key_manager::KeyManager;
+use crate::util::center_point;
 use anyhow::Result;
 use windows::core::HSTRING;
 use winio::prelude::*;
@@ -55,21 +56,13 @@ impl Component for ManagerModel {
     async fn init(init: Self::Init<'_>, _sender: &ComponentSender<Self>) -> Result<Self> {
         let (kmgr, key_name, vault_url) = init;
 
-        let monitors = Monitor::all()?;
         let window_size = Size::new(520.0, 520.0);
 
         init! {
             window: Window = (()) => {
                 text: "bwbio Manager",
                 size: window_size,
-                loc: {
-                    if let Some(monitor) = monitors.first() {
-                        let region = monitor.client_scaled();
-                        region.origin + region.size / 2.0 - window_size / 2.0
-                    } else {
-                        Point::zero()
-                    }
-                },
+                loc: center_point(window_size)?,
             },
             vault_btn: Button = (&window) => {
                 text: "Import from Vault",
@@ -171,7 +164,7 @@ impl Component for ManagerModel {
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(crate::import_modal::ImportOutcome::Success { user_id, user_key }) => {
-                        match self.kmgr.import_key(&user_id, &user_key) {
+                        match self.kmgr.store_key(&user_id, &user_key) {
                             Ok(()) => {
                                 self.set_status(format!("Imported key for {user_id}"));
                                 self.refresh_list()?;
@@ -208,7 +201,7 @@ impl Component for ManagerModel {
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(Some((user_id, user_key))) => {
-                        match self.kmgr.import_key(&user_id, &user_key) {
+                        match self.kmgr.store_key(&user_id, &user_key) {
                             Ok(()) => {
                                 self.set_status(format!("Imported key for {user_id}"));
                                 self.refresh_list()?;

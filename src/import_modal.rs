@@ -1,3 +1,4 @@
+use crate::util::center_point;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
@@ -47,21 +48,13 @@ impl Component for ImportModel {
     type Message = ImportMessage;
 
     async fn init(url: Self::Init<'_>, _sender: &ComponentSender<Self>) -> Result<Self> {
-        let monitors = Monitor::all()?;
         let window_size = Size::new(900.0, 700.0);
 
         init! {
             window: Window = (()) => {
                 text: "Import from Bitwarden Vault",
                 size: window_size,
-                loc: {
-                    if let Some(monitor) = monitors.first() {
-                        let region = monitor.client_scaled();
-                        region.origin + region.size / 2.0 - window_size / 2.0
-                    } else {
-                        Point::zero()
-                    }
-                },
+                loc: center_point(window_size)?,
             },
         }
 

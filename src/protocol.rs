@@ -2,7 +2,7 @@
 // Copyright (C) 2025 Aalivexy
 
 use crate::crypto::{base64_decode, base64_encode};
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize, Serializer};
 use std::{fmt::Display, time::SystemTime};
 
@@ -35,6 +35,18 @@ impl EncString {
 
     pub fn mac(&self) -> Result<Vec<u8>> {
         base64_decode(&self.mac)
+    }
+
+    pub fn iv_array(&self) -> Result<[u8; 16]> {
+        self.iv()?
+            .try_into()
+            .map_err(|_| anyhow!("invalid IV length"))
+    }
+
+    pub fn mac_array(&self) -> Result<[u8; 32]> {
+        self.mac()?
+            .try_into()
+            .map_err(|_| anyhow!("invalid MAC length"))
     }
 }
 

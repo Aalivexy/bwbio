@@ -1,9 +1,10 @@
 pub mod add_key_modal;
-pub mod browser;
+pub mod app;
+pub mod biometric;
 pub mod config;
 pub mod crypto;
-pub mod hello;
 pub mod import_modal;
-pub mod kmgr;
-pub mod manager;
-pub mod proto;
+pub mod key_manager;
+pub mod native_messaging;
+pub mod protocol;
+pub mod util;
