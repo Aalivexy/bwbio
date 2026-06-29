@@ -67,8 +67,8 @@ impl KeyManager {
         let enc_str: EncString = serde_json::from_str(&read_to_string(&file_path)?)?;
         let key = self.derive_encryption_key()?;
         let decrypted = key.decrypt(
-            &enc_str.iv_array()?,
-            &enc_str.mac_array()?,
+            &enc_str.to_iv_array()?,
+            &enc_str.to_mac_array()?,
             &enc_str.data()?,
         )?;
         String::from_utf8(decrypted).context("invalid UTF-8")

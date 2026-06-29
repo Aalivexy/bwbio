@@ -90,13 +90,14 @@ impl NativeMessagingSession {
             .and_then(Value::as_str)
             .ok_or(anyhow!("Missing 'appId' field"))?;
 
-        if let Some(message) = msg.get("message")
-            && let Some(command) = message.get("command")
-            && let Some(command) = command.as_str()
-            && command == "setupEncryption"
-            && let Some(public_key) = message.get("publicKey")
-            && let Some(public_key) = public_key.as_str()
-        {
+        let Some(message) = msg.get("message") else {
+            return Err(anyhow!("Missing 'message' field"));
+        };
+
+        if message.get("command").and_then(Value::as_str) == Some("setupEncryption") {
+            let Some(public_key) = message.get("publicKey").and_then(Value::as_str) else {
+                return Err(anyhow!("Missing 'publicKey' field"));
+            };
             let shared_secret = rsa_encrypt(public_key, &self.shared_secret.to_vec())?;
             self.send(json!({
                 "command": "setupEncryption",
@@ -104,18 +105,39 @@ impl NativeMessagingSession {
                 "sharedSecret": shared_secret
             }))
         } else {
-            let enc_str: EncString = from_value(
-                msg.get("message")
-                    .ok_or(anyhow!("Missing 'message' field"))?
-                    .clone(),
-            )?;
+            let enc_str: EncString = from_value(message.clone())?;
             let decrypted = self.shared_secret.decrypt(
-                &enc_str.iv_array()?,
-                &enc_str.mac_array()?,
+                &enc_str.to_iv_array()?,
+                &enc_str.to_mac_array()?,
                 &enc_str.data()?,
             )?;
             self.handle_message(app_id, from_slice(&decrypted)?)
         }
+    }
+
+    fn reply(
+        &mut self,
+        app_id: &str,
+        msg: &EncryptedMessage,
+        response: impl Into<ResponseData>,
+    ) -> Result<()> {
+        self.send_encrypted(
+            app_id,
+            ResponseMessage::new(msg.command(), msg.message_id(), response),
+        )
+    }
+
+    fn reply_with_key(
+        &mut self,
+        app_id: &str,
+        msg: &EncryptedMessage,
+        response: impl Into<ResponseData>,
+        key: String,
+    ) -> Result<()> {
+        self.send_encrypted(
+            app_id,
+            ResponseMessage::with_key(msg.command(), msg.message_id(), response, Some(key)),
+        )
     }
 
     fn handle_message(&mut self, app_id: &str, msg: EncryptedMessage) -> Result<()> {
@@ -123,59 +145,31 @@ impl NativeMessagingSession {
             "unlockWithBiometricsForUser" => {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
                 match self.kmgr.load_key(user_id) {
-                    Ok(bw_key) => self.send_encrypted(
-                        app_id,
-                        ResponseMessage::with_key(
-                            "unlockWithBiometricsForUser",
-                            msg.message_id(),
-                            ResponseData::Bool(true),
-                            Some(bw_key),
-                        ),
-                    )?,
-                    Err(_) => self.send_encrypted(
-                        app_id,
-                        ResponseMessage::new(
-                            "unlockWithBiometricsForUser",
-                            msg.message_id(),
-                            ResponseData::Bool(false),
-                        ),
-                    )?,
+                    Ok(bw_key) => {
+                        self.reply_with_key(app_id, &msg, ResponseData::Bool(true), bw_key)?
+                    }
+                    Err(_) => self.reply(app_id, &msg, ResponseData::Bool(false))?,
                 };
             }
             "authenticateWithBiometrics" => {
                 let available = authenticate(self.kmgr.key_name()).unwrap_or(false);
-                self.send_encrypted(
-                    app_id,
-                    ResponseMessage::new(
-                        "authenticateWithBiometrics",
-                        msg.message_id(),
-                        ResponseData::Bool(available),
-                    ),
-                )?;
+                self.reply(app_id, &msg, ResponseData::Bool(available))?;
             }
             "getBiometricsStatus" => {
-                self.send_encrypted(
+                self.reply(
                     app_id,
-                    ResponseMessage::new(
-                        "getBiometricsStatus",
-                        msg.message_id(),
-                        ResponseData::Number(status(self.kmgr.key_name())),
-                    ),
+                    &msg,
+                    ResponseData::Number(status(self.kmgr.key_name())),
                 )?;
             }
             "getBiometricsStatusForUser" => {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
-                let hello_status = status(self.kmgr.key_name());
-                let exists = self.kmgr.key_exists(user_id);
-                let code = if hello_status == 0 && exists { 0 } else { 4 };
-                self.send_encrypted(
-                    app_id,
-                    ResponseMessage::new(
-                        "getBiometricsStatusForUser",
-                        msg.message_id(),
-                        ResponseData::Number(code),
-                    ),
-                )?;
+                let code = if status(self.kmgr.key_name()) == 0 && self.kmgr.key_exists(user_id) {
+                    0
+                } else {
+                    4
+                };
+                self.reply(app_id, &msg, ResponseData::Number(code))?;
             }
             _ => {}
         }

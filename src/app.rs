@@ -174,12 +174,7 @@ impl Component for ManagerModel {
                     }
                     Err(e) => {
                         self.set_status(format!("Import error: {e}"));
-                        MessageBox::new()
-                            .title("Error")
-                            .message(format!("{e}"))
-                            .buttons(MessageBoxButton::Ok)
-                            .show(&self.window)
-                            .await?;
+                        self.alert("Error", &format!("{e}")).await?;
                     }
                 }
                 Ok(true)
@@ -197,12 +192,7 @@ impl Component for ManagerModel {
                     }
                     Err(e) => {
                         self.set_status(format!("Error: {e}"));
-                        MessageBox::new()
-                            .title("Error")
-                            .message(format!("{e}"))
-                            .buttons(MessageBoxButton::Ok)
-                            .show(&self.window)
-                            .await?;
+                        self.alert("Error", &format!("{e}")).await?;
                     }
                 }
                 Ok(true)
@@ -227,23 +217,15 @@ impl Component for ManagerModel {
                     None => return Ok(false),
                 };
                 let user_id = self.list.get(idx)?;
-                if MessageBox::new()
-                    .title("Delete Key")
-                    .message(format!("Delete stored key for {user_id}?"))
-                    .buttons(MessageBoxButton::Ok | MessageBoxButton::Cancel)
-                    .show(&self.window)
+                if !self
+                    .confirm("Delete Key", &format!("Delete stored key for {user_id}?"))
                     .await?
-                    != MessageBoxResponse::Ok
                 {
                     return Ok(false);
                 }
-                if MessageBox::new()
-                    .title("Confirm Delete")
-                    .message("This action cannot be undone. Proceed?")
-                    .buttons(MessageBoxButton::Yes | MessageBoxButton::No)
-                    .show(&self.window)
+                if !self
+                    .confirm_yes("Confirm Delete", "This action cannot be undone. Proceed?")
                     .await?
-                    != MessageBoxResponse::Yes
                 {
                     return Ok(false);
                 }
@@ -256,33 +238,30 @@ impl Component for ManagerModel {
                 Ok(true)
             }
             Message::DeleteHello => {
-                if MessageBox::new()
-                    .title("Delete Windows Hello Credential")
-                    .message("Delete the Windows Hello credential used by bwbio?")
-                    .buttons(MessageBoxButton::Ok | MessageBoxButton::Cancel)
-                    .show(&self.window)
+                if !self
+                    .confirm(
+                        "Delete Windows Hello Credential",
+                        "Delete the Windows Hello credential used by bwbio?",
+                    )
                     .await?
-                    != MessageBoxResponse::Ok
                 {
                     return Ok(false);
                 }
-                if MessageBox::new()
-                    .title("Warning")
-                    .message("Stored keys will become undecryptable. Continue?")
-                    .buttons(MessageBoxButton::Ok | MessageBoxButton::Cancel)
-                    .show(&self.window)
+                if !self
+                    .confirm(
+                        "Warning",
+                        "Stored keys will become undecryptable. Continue?",
+                    )
                     .await?
-                    != MessageBoxResponse::Ok
                 {
                     return Ok(false);
                 }
-                if MessageBox::new()
-                    .title("Final Confirmation")
-                    .message("Are you absolutely sure? This cannot be reversed.")
-                    .buttons(MessageBoxButton::Yes | MessageBoxButton::No)
-                    .show(&self.window)
+                if !self
+                    .confirm_yes(
+                        "Final Confirmation",
+                        "Are you absolutely sure? This cannot be reversed.",
+                    )
                     .await?
-                    != MessageBoxResponse::Yes
                 {
                     return Ok(false);
                 }
@@ -333,6 +312,36 @@ impl Component for ManagerModel {
 }
 
 impl ManagerModel {
+    async fn alert(&self, title: &str, msg: &str) -> Result<()> {
+        MessageBox::new()
+            .title(title)
+            .message(msg)
+            .buttons(MessageBoxButton::Ok)
+            .show(&self.window)
+            .await?;
+        Ok(())
+    }
+
+    async fn confirm(&self, title: &str, msg: &str) -> Result<bool> {
+        Ok(MessageBox::new()
+            .title(title)
+            .message(msg)
+            .buttons(MessageBoxButton::Ok | MessageBoxButton::Cancel)
+            .show(&self.window)
+            .await?
+            == MessageBoxResponse::Ok)
+    }
+
+    async fn confirm_yes(&self, title: &str, msg: &str) -> Result<bool> {
+        Ok(MessageBox::new()
+            .title(title)
+            .message(msg)
+            .buttons(MessageBoxButton::Yes | MessageBoxButton::No)
+            .show(&self.window)
+            .await?
+            == MessageBoxResponse::Yes)
+    }
+
     async fn save_key_and_refresh(&mut self, user_id: &str, user_key: &str) -> Result<()> {
         match self.kmgr.save_key(user_id, user_key) {
             Ok(()) => {
@@ -341,11 +350,7 @@ impl ManagerModel {
             }
             Err(e) => {
                 self.set_status(format!("Import failed: {e}"));
-                MessageBox::new()
-                    .title("Import Error")
-                    .message(format!("Failed to import key: {e}"))
-                    .buttons(MessageBoxButton::Ok)
-                    .show(&self.window)
+                self.alert("Import Error", &format!("Failed to import key: {e}"))
                     .await?;
             }
         }

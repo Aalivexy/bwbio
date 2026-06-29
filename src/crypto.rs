@@ -64,10 +64,8 @@ impl Aes256CbcHmacKey {
     /// boundary rather than just an authentication gate.
     pub fn from_seed(seed: &[u8]) -> Self {
         let hash = Sha512::digest(seed);
-        let mut enc_key = [0u8; 32];
-        let mut mac_key = [0u8; 32];
-        enc_key.copy_from_slice(&hash[..32]);
-        mac_key.copy_from_slice(&hash[32..64]);
+        let enc_key: [u8; 32] = (&hash[..32]).try_into().unwrap();
+        let mac_key: [u8; 32] = (&hash[32..64]).try_into().unwrap();
         Self { enc_key, mac_key }
     }
 

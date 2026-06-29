@@ -37,13 +37,13 @@ impl EncString {
         base64_decode(&self.mac)
     }
 
-    pub fn iv_array(&self) -> Result<[u8; 16]> {
+    pub fn to_iv_array(&self) -> Result<[u8; 16]> {
         self.iv()?
             .try_into()
             .map_err(|_| anyhow!("invalid IV length"))
     }
 
-    pub fn mac_array(&self) -> Result<[u8; 32]> {
+    pub fn to_mac_array(&self) -> Result<[u8; 32]> {
         self.mac()?
             .try_into()
             .map_err(|_| anyhow!("invalid MAC length"))

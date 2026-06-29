@@ -30,7 +30,7 @@ pub async fn run(url: &str) -> Result<ImportOutcome> {
 
 struct ImportModel {
     window: Child<Window>,
-    webview: Option<Child<WebView>>,
+    webview: Child<WebView>,
     injected: bool,
     done: bool,
 }
@@ -64,16 +64,10 @@ impl Component for ImportModel {
         window.set_backdrop(Backdrop::Mica)?;
 
         let container = window.as_container();
-        let webview = match Child::<WebView>::init(container).await {
-            Ok(mut wv) => {
-                let _ = wv.set_source(&url);
-                Some(wv)
-            }
-            Err(e) => {
-                eprintln!("[bwbio import] WebView init failed: {e}");
-                None
-            }
-        };
+        let mut webview = Child::<WebView>::init(container)
+            .await
+            .context("WebView init failed — ensure WebView2 runtime is installed")?;
+        let _ = webview.set_source(&url);
 
         window.show()?;
 
@@ -86,34 +80,20 @@ impl Component for ImportModel {
     }
 
     async fn start(&mut self, sender: &ComponentSender<Self>) -> ! {
-        if let Some(wv) = &mut self.webview {
-            start! {
-                sender, default: ImportMessage::Noop,
-                self.window => {
-                    WindowEvent::Close => ImportMessage::Close,
-                    WindowEvent::Resize | WindowEvent::ThemeChanged => ImportMessage::Redraw,
-                },
-                wv => {
-                    WebViewEvent::Navigated => ImportMessage::Navigated,
-                },
-            }
-        } else {
-            start! {
-                sender, default: ImportMessage::Noop,
-                self.window => {
-                    WindowEvent::Close => ImportMessage::Close,
-                    WindowEvent::Resize | WindowEvent::ThemeChanged => ImportMessage::Redraw,
-                },
-            }
+        start! {
+            sender, default: ImportMessage::Noop,
+            self.window => {
+                WindowEvent::Close => ImportMessage::Close,
+                WindowEvent::Resize | WindowEvent::ThemeChanged => ImportMessage::Redraw,
+            },
+            self.webview => {
+                WebViewEvent::Navigated => ImportMessage::Navigated,
+            },
         }
     }
 
     async fn update_children(&mut self) -> Result<bool> {
-        if let Some(wv) = &mut self.webview {
-            update_children!(self.window, wv)
-        } else {
-            update_children!(self.window)
-        }
+        update_children!(self.window, self.webview)
     }
 
     async fn update(
@@ -131,13 +111,10 @@ impl Component for ImportModel {
                 Ok(false)
             }
             ImportMessage::Navigated => {
-                let wv = match &mut self.webview {
-                    Some(wv) => wv,
-                    None => return Ok(false),
-                };
                 if !self.injected {
                     self.injected = true;
-                    wv.run_javascript(VAULT_WATCHER)
+                    self.webview
+                        .run_javascript(VAULT_WATCHER)
                         .await
                         .context("failed to inject vault watcher")?;
                 }
@@ -148,11 +125,8 @@ impl Component for ImportModel {
                 if self.done {
                     return Ok(false);
                 }
-                let wv = match &mut self.webview {
-                    Some(wv) => wv,
-                    None => return Ok(false),
-                };
-                let result = wv
+                let result = self
+                    .webview
                     .run_javascript("window._bwbioImportResult || 'null'")
                     .await?;
                 if result != "null" {
@@ -176,11 +150,9 @@ impl Component for ImportModel {
 
     fn render(&mut self, _sender: &ComponentSender<Self>) -> Result<()> {
         let csize = self.window.client_size()?;
-        if let Some(wv) = &mut self.webview {
-            let mut root = StackPanel::new(Orient::Vertical);
-            root.push(wv).grow(true).finish();
-            root.set_size(csize)?;
-        }
+        let mut root = StackPanel::new(Orient::Vertical);
+        root.push(&mut self.webview).grow(true).finish();
+        root.set_size(csize)?;
         Ok(())
     }
 
