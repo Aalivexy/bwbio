@@ -167,21 +167,7 @@ impl Component for ManagerModel {
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(crate::import_modal::ImportOutcome::Success { user_id, user_key }) => {
-                        match self.kmgr.save_key(&user_id, &user_key) {
-                            Ok(()) => {
-                                self.set_status(format!("Imported key for {user_id}"));
-                                self.refresh_list()?;
-                            }
-                            Err(e) => {
-                                self.set_status(format!("Import failed: {e}"));
-                                MessageBox::new()
-                                    .title("Import Error")
-                                    .message(format!("Failed to import key: {e}"))
-                                    .buttons(MessageBoxButton::Ok)
-                                    .show(&self.window)
-                                    .await?;
-                            }
-                        }
+                        self.save_key_and_refresh(&user_id, &user_key).await?;
                     }
                     Ok(crate::import_modal::ImportOutcome::Cancelled) => {
                         self.set_status("Import cancelled");
@@ -204,21 +190,7 @@ impl Component for ManagerModel {
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(Some((user_id, user_key))) => {
-                        match self.kmgr.save_key(&user_id, &user_key) {
-                            Ok(()) => {
-                                self.set_status(format!("Imported key for {user_id}"));
-                                self.refresh_list()?;
-                            }
-                            Err(e) => {
-                                self.set_status(format!("Import failed: {e}"));
-                                MessageBox::new()
-                                    .title("Import Error")
-                                    .message(format!("Failed to import key: {e}"))
-                                    .buttons(MessageBoxButton::Ok)
-                                    .show(&self.window)
-                                    .await?;
-                            }
-                        }
+                        self.save_key_and_refresh(&user_id, &user_key).await?;
                     }
                     Ok(None) => {
                         self.set_status("Add key cancelled");
@@ -361,6 +333,25 @@ impl Component for ManagerModel {
 }
 
 impl ManagerModel {
+    async fn save_key_and_refresh(&mut self, user_id: &str, user_key: &str) -> Result<()> {
+        match self.kmgr.save_key(user_id, user_key) {
+            Ok(()) => {
+                self.set_status(format!("Imported key for {user_id}"));
+                self.refresh_list()?;
+            }
+            Err(e) => {
+                self.set_status(format!("Import failed: {e}"));
+                MessageBox::new()
+                    .title("Import Error")
+                    .message(format!("Failed to import key: {e}"))
+                    .buttons(MessageBoxButton::Ok)
+                    .show(&self.window)
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+
     fn selected_index(&self) -> Result<Option<usize>> {
         let len = self.list.len()?;
         for i in 0..len {

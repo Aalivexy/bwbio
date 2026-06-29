@@ -78,7 +78,7 @@ impl NativeMessagingSession {
         let mut buf = vec![0u8; n];
         match self.reader.read_exact(&mut buf) {
             Ok(()) => Ok(Some(buf)),
-            Err(e) if e.kind() == ErrorKind::UnexpectedEof => Ok(Some(buf)),
+            Err(e) if e.kind() == ErrorKind::UnexpectedEof => Ok(None),
             Err(e) => Err(e.into()),
         }
     }
@@ -166,7 +166,7 @@ impl NativeMessagingSession {
             "getBiometricsStatusForUser" => {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
                 let hello_status = status(self.kmgr.key_name());
-                let exists = self.kmgr.key_exists(user_id)?;
+                let exists = self.kmgr.key_exists(user_id);
                 let code = if hello_status == 0 && exists { 0 } else { 4 };
                 self.send_encrypted(
                     app_id,

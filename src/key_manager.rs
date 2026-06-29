@@ -4,7 +4,7 @@
 use crate::biometric::{USER_KEY_CHALLENGE, derive_key, sign_challenge};
 use crate::crypto::Aes256CbcHmacKey;
 use crate::protocol::EncString;
-use anyhow::{Result, anyhow};
+use anyhow::{Context, Result};
 use std::{
     fs::{create_dir_all, read_dir, read_to_string, remove_file, write},
     path::PathBuf,
@@ -29,7 +29,7 @@ impl KeyManager {
         &self.key_name
     }
 
-    fn encryption_key(&self) -> Result<Aes256CbcHmacKey> {
+    fn derive_encryption_key(&self) -> Result<Aes256CbcHmacKey> {
         let signature = sign_challenge(&self.key_name, USER_KEY_CHALLENGE)?;
         Ok(derive_key(&signature))
     }
@@ -51,27 +51,27 @@ impl KeyManager {
 
     pub fn save_key(&self, user_id: &str, bw_key: &str) -> Result<()> {
         create_dir_all(&self.bw_key_directory)?;
-        let key = self.encryption_key()?;
+        let key = self.derive_encryption_key()?;
         let enc = key.encrypt(bw_key.as_bytes())?;
         let file_path = self.bw_key_directory.join(user_id);
         write(file_path, serde_json::to_string(&enc)?)?;
         Ok(())
     }
 
-    pub fn key_exists(&self, user_id: &str) -> Result<bool> {
-        Ok(self.bw_key_directory.join(user_id).exists())
+    pub fn key_exists(&self, user_id: &str) -> bool {
+        self.bw_key_directory.join(user_id).exists()
     }
 
     pub fn load_key(&self, user_id: &str) -> Result<String> {
         let file_path = self.bw_key_directory.join(user_id);
         let enc_str: EncString = serde_json::from_str(&read_to_string(&file_path)?)?;
-        let key = self.encryption_key()?;
+        let key = self.derive_encryption_key()?;
         let decrypted = key.decrypt(
             &enc_str.iv_array()?,
             &enc_str.mac_array()?,
             &enc_str.data()?,
         )?;
-        String::from_utf8(decrypted).map_err(|e| anyhow!("invalid UTF-8: {e}"))
+        String::from_utf8(decrypted).context("invalid UTF-8")
     }
 
     pub fn delete_key(&self, user_id: &str) -> Result<()> {
