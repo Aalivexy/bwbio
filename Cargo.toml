@@ -10,10 +10,8 @@ license = "GPL-3.0-or-later"
 [dependencies]
 aes = "0.9.1"
 anyhow = "1"
-argh = "0.1"
 base64 = "0.22"
 cbc = { version = "0.2.1", features = ["alloc"] }
-dialoguer = "0.12"
 hmac = "0.13.0"
 rand = "0.10.1"
 rsa = "0.10.0-rc.18"
@@ -53,6 +51,7 @@ git = "https://github.com/microsoft/windows-rs.git"
 git = "https://github.com/compio-rs/winio.git"
 default-features = false
 features = [
+  "compio-compat",
   "webview",
   "winui",
   "winui-content-dialog",

@@ -1,31 +1,21 @@
-use crate::hello::{delete_credential, key_name};
+use crate::config::Config;
+use crate::hello::delete_credential;
 use crate::kmgr::KeyManager;
 use anyhow::Result;
-use std::{env, path::PathBuf};
 use windows::core::HSTRING;
 use winio::prelude::*;
 
-pub fn run_manager() -> Result<()> {
-    let key_name = key_name();
-    let key_dir = env::var("BW_KEY_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            env::current_exe()
-                .expect("Failed to get current exe path")
-                .parent()
-                .expect("Failed to get parent dir")
-                .to_path_buf()
-                .join("keys")
-        });
-    let kmgr = KeyManager::new(key_name.clone(), key_dir);
+pub fn run_manager(config: Config) -> Result<()> {
+    let kmgr = KeyManager::new(config.key_name.clone(), config.key_dir);
 
-    let _ = App::builder()
+    App::builder()
         .name("rs.aalivexy.bwbio.manager")
         .build()?
-        .block_on(ManagerModel::run_until_event((kmgr, key_name)))
-        .map_err(|e| anyhow::anyhow!("{e}"));
-
-    std::process::exit(0);
+        .block_on(ManagerModel::run_until_event((
+            kmgr,
+            config.key_name,
+            config.vault_url,
+        )))
 }
 
 struct ManagerModel {
@@ -39,6 +29,7 @@ struct ManagerModel {
     status: Child<Label>,
     kmgr: KeyManager,
     key_name: HSTRING,
+    vault_url: String,
     keys: Vec<String>,
     selected: Option<usize>,
 }
@@ -58,11 +49,11 @@ enum Message {
 impl Component for ManagerModel {
     type Error = anyhow::Error;
     type Event = ();
-    type Init<'a> = (KeyManager, HSTRING);
+    type Init<'a> = (KeyManager, HSTRING, String);
     type Message = Message;
 
     async fn init(init: Self::Init<'_>, _sender: &ComponentSender<Self>) -> Result<Self> {
-        let (kmgr, key_name) = init;
+        let (kmgr, key_name, vault_url) = init;
 
         let monitors = Monitor::all()?;
         let window_size = Size::new(520.0, 520.0);
@@ -116,6 +107,7 @@ impl Component for ManagerModel {
             status,
             kmgr,
             key_name,
+            vault_url,
             keys: Vec::new(),
             selected: None,
         };
@@ -174,14 +166,12 @@ impl Component for ManagerModel {
                 Ok(false)
             }
             Message::OpenVaultImport => {
-                let url = env::var("BW_VAULT_URL")
-                    .unwrap_or_else(|_| "https://vault.bitwarden.com".to_string());
                 self.window.set_visible(false)?;
-                let outcome = crate::import_modal::run_import(&url).await;
+                let outcome = crate::import_modal::run_import(&self.vault_url).await;
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(crate::import_modal::ImportOutcome::Success { user_id, user_key }) => {
-                        match self.kmgr.import_key(&user_id, &user_key).await {
+                        match self.kmgr.import_key(&user_id, &user_key) {
                             Ok(()) => {
                                 self.set_status(format!("Imported key for {user_id}"));
                                 self.refresh_list()?;
@@ -218,7 +208,7 @@ impl Component for ManagerModel {
                 self.window.set_visible(true)?;
                 match outcome {
                     Ok(Some((user_id, user_key))) => {
-                        match self.kmgr.import_key(&user_id, &user_key).await {
+                        match self.kmgr.import_key(&user_id, &user_key) {
                             Ok(()) => {
                                 self.set_status(format!("Imported key for {user_id}"));
                                 self.refresh_list()?;
@@ -332,7 +322,7 @@ impl Component for ManagerModel {
                 for id in &all_keys {
                     self.kmgr.delete_key(id)?;
                 }
-                delete_credential(&self.key_name).await?;
+                delete_credential(&self.key_name)?;
                 self.set_status("Windows Hello credential and all keys deleted");
                 self.selected = None;
                 self.delete_btn.set_enabled(false)?;

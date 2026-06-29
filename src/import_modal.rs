@@ -182,7 +182,7 @@ impl Component for ImportModel {
         let csize = self.window.client_size()?;
         if let Some(wv) = &mut self.webview {
             let mut root = StackPanel::new(Orient::Vertical);
-            let _ = root.push(wv).grow(true).finish();
+            root.push(wv).grow(true).finish();
             root.set_size(csize)?;
         }
         Ok(())

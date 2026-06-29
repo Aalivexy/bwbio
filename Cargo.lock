@@ -70,41 +70,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 
 [[package]]
-name = "argh"
-version = "0.1.19"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "211818e820cda9ca6f167a64a5c808837366a6dfd807157c64c1304c486cd033"
-dependencies = [
- "argh_derive",
- "argh_shared",
-]
-
-[[package]]
-name = "argh_derive"
-version = "0.1.19"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c442a9d18cef5dde467405d27d461d080d68972d6d0dfd0408265b6749ec427d"
-dependencies = [
- "argh_shared",
- "proc-macro2",
- "quote",
- "syn 2.0.118",
-]
-
-[[package]]
-name = "argh_shared"
-version = "0.1.19"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5ade012bac4db278517a0132c8c10c6427025868dca16c801087c28d5a411f1"
-dependencies = [
- "serde",
-]
-
-[[package]]
 name = "arrayvec"
 version = "0.7.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f02882884d3e1bc524fb12c79f107f6ad0e1cfd498c536ffb494301740995dfe"
+
+[[package]]
+name = "async-io"
+version = "2.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "456b8a8feb6f42d237746d4b3e9a178494627745c3c56c6ea55d92ba50d026fc"
+dependencies = [
+ "autocfg",
+ "cfg-if",
+ "concurrent-queue",
+ "futures-io",
+ "futures-lite",
+ "parking",
+ "polling",
+ "rustix",
+ "slab",
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "async-stream"
@@ -191,11 +178,9 @@ version = "0.1.0"
 dependencies = [
  "aes",
  "anyhow",
- "argh",
  "base64",
  "cbc",
  "compio",
- "dialoguer",
  "hmac",
  "rand",
  "rsa",
@@ -375,7 +360,10 @@ version = "0.19.1"
 source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
 dependencies = [
  "compio-buf",
+ "compio-compat",
  "compio-driver",
+ "compio-fs",
+ "compio-io",
  "compio-log 0.2.0 (git+https://github.com/compio-rs/compio.git)",
  "compio-runtime",
 ]
@@ -388,6 +376,23 @@ dependencies = [
  "arrayvec",
  "bytes",
  "libc",
+]
+
+[[package]]
+name = "compio-compat"
+version = "0.1.0"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
+dependencies = [
+ "async-io",
+ "compio-driver",
+ "compio-log 0.2.0 (git+https://github.com/compio-rs/compio.git)",
+ "compio-runtime",
+ "futures-channel",
+ "futures-util",
+ "mod_use",
+ "rustix",
+ "windows-sys 0.61.2",
+ "windows-threading 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -426,6 +431,24 @@ dependencies = [
  "crossbeam-queue",
  "loom",
  "slotmap",
+]
+
+[[package]]
+name = "compio-fs"
+version = "0.12.0"
+source = "git+https://github.com/compio-rs/compio.git#1341f7253133cd6d9fabd8c6ed0660eedc1120f5"
+dependencies = [
+ "cfg_aliases",
+ "compio-buf",
+ "compio-driver",
+ "compio-io",
+ "compio-runtime",
+ "futures-util",
+ "libc",
+ "pin-project-lite",
+ "rustix",
+ "widestring",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -493,18 +516,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
 dependencies = [
  "crossbeam-utils",
-]
-
-[[package]]
-name = "console"
-version = "0.16.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d64e8af5551369d19cf50138de61f1c42074ab970f74e99be916646777f8fc87"
-dependencies = [
- "encode_unicode",
- "libc",
- "unicode-width",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -710,18 +721,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c"
 
 [[package]]
-name = "dialoguer"
-version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25f104b501bf2364e78d0d3974cbc774f738f5865306ed128e1e0d7499c0ad96"
-dependencies = [
- "console",
- "shell-words",
- "tempfile",
- "zeroize",
-]
-
-[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -760,12 +759,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "encode_unicode"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
-
-[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -799,12 +792,6 @@ dependencies = [
  "concurrent-queue",
  "pin-project-lite",
 ]
-
-[[package]]
-name = "fastrand"
-version = "2.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f1f227452a390804cdb637b74a86990f2a7d7ba4b7d5693aac9b4dd6defd8d6"
 
 [[package]]
 name = "field-offset"
@@ -874,6 +861,16 @@ name = "futures-io"
 version = "0.3.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cecba35d7ad927e23624b22ad55235f2239cfa44fd10428eecbeba6d6a717718"
+
+[[package]]
+name = "futures-lite"
+version = "2.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f78e10609fe0e0b3f4157ffab1876319b5b0db102a2c60dc4626306dc46b44ad"
+dependencies = [
+ "futures-core",
+ "pin-project-lite",
+]
 
 [[package]]
 name = "futures-macro"
@@ -1079,6 +1076,29 @@ version = "0.22.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5f7fbac234ed5bc2a28359b7bde8e1b9cdf1441cc2d7f068e4824672d7db9445"
 dependencies = [
+ "libc",
+ "system-deps",
+]
+
+[[package]]
+name = "glib-unix"
+version = "0.22.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3db68f55ecfbf2264595fe399760f12bf14e2f8984969b73fae2f13b1dec0f50"
+dependencies = [
+ "futures-core",
+ "glib",
+ "glib-unix-sys",
+ "libc",
+]
+
+[[package]]
+name = "glib-unix-sys"
+version = "0.22.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1f253bc9d43252b0e746e350c5993e0ca59d81595d81e7f9f1dff8ce6ff11c3"
+dependencies = [
+ "glib-sys",
  "libc",
  "system-deps",
 ]
@@ -1962,6 +1982,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "parking"
+version = "2.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
+
+[[package]]
 name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2319,12 +2345,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "shell-words"
-version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc6fe69c597f9c37bfeeeeeb33da3530379845f10be461a66d16d03eca2ded77"
-
-[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2529,19 +2549,6 @@ name = "target-lexicon"
 version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
-
-[[package]]
-name = "tempfile"
-version = "3.27.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
-dependencies = [
- "fastrand",
- "getrandom 0.4.3",
- "once_cell",
- "rustix",
- "windows-sys 0.61.2",
-]
 
 [[package]]
 name = "termcolor"
@@ -3224,6 +3231,7 @@ dependencies = [
  "android-activity",
  "cfg-if",
  "cfg_aliases",
+ "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "futures-util",
@@ -3328,6 +3336,7 @@ dependencies = [
  "jni-min-helper",
  "ndk-sys",
  "oneshot",
+ "rustix",
  "thiserror 2.0.18",
  "time",
  "winio-callback",
@@ -3343,6 +3352,7 @@ source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb49
 dependencies = [
  "arrayvec",
  "block2",
+ "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "image",
@@ -3389,11 +3399,15 @@ name = "winio-ui-gtk"
 version = "0.6.0-rc.4"
 source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
+ "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
+ "futures-util",
+ "glib-unix",
  "gtk4",
  "image",
  "inherit-methods-macro",
+ "local-sync",
  "pangocairo",
  "thiserror 2.0.18",
  "time",
@@ -3410,6 +3424,7 @@ version = "0.6.0-rc.5"
 source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "bitflags",
+ "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "cxx",
@@ -3434,6 +3449,7 @@ version = "0.1.0-rc.4"
 source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "block2",
+ "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "dispatch2",
@@ -3465,6 +3481,7 @@ version = "0.6.0-rc.5"
 source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
  "arrayvec",
+ "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "futures-util",
@@ -3514,6 +3531,7 @@ name = "winio-ui-winui"
 version = "0.6.0-rc.4"
 source = "git+https://github.com/compio-rs/winio.git#c3607c85f9f9364470939a9fb491e950ae3a2e78"
 dependencies = [
+ "compio",
  "compio-log 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "cookie",
  "futures-util",

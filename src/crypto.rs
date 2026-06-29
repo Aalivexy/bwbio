@@ -45,7 +45,7 @@ pub struct Aes256CbcHmacKey {
 }
 
 impl Aes256CbcHmacKey {
-    pub fn new() -> Self {
+    pub fn random() -> Self {
         let mut rng = rand::rng();
         let mut enc_key = [0u8; 32];
         let mut mac_key = [0u8; 32];
@@ -93,11 +93,5 @@ impl Aes256CbcHmacKey {
         let mac = generate_mac(&self.mac_key, &iv, &data)?;
 
         Ok(EncString::new(&data, &iv, &mac))
-    }
-}
-
-impl Default for Aes256CbcHmacKey {
-    fn default() -> Self {
-        Self::new()
     }
 }

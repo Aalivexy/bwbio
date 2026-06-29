@@ -1,6 +1,6 @@
 pub mod add_key_modal;
 pub mod browser;
-pub mod cli;
+pub mod config;
 pub mod crypto;
 pub mod hello;
 pub mod import_modal;
