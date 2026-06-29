@@ -3,7 +3,7 @@
 
 use crate::util::{base64_decode, base64_encode};
 use anyhow::{Result, anyhow};
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use std::{fmt::Display, time::SystemTime};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -75,22 +75,11 @@ impl EncryptedMessage {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
 pub enum ResponseData {
     Number(i32),
     Bool(bool),
-}
-
-impl Serialize for ResponseData {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        match self {
-            ResponseData::Number(n) => serializer.serialize_i32(*n),
-            ResponseData::Bool(b) => serializer.serialize_bool(*b),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]

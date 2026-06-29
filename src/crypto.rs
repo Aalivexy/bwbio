@@ -29,9 +29,7 @@ pub fn generate_mac(mac_key: &[u8; 32], iv: &[u8; 16], data: &[u8]) -> Result<[u
         Hmac::<Sha256>::new_from_slice(mac_key).expect("HMAC-SHA256 key must be 32 bytes");
     hmac.update(iv);
     hmac.update(data);
-    Ok((*hmac.finalize().into_bytes())
-        .try_into()
-        .expect("HMAC-SHA256 output is 32 bytes"))
+    Ok(hmac.finalize().into_bytes().into())
 }
 
 pub struct Aes256CbcHmacKey {

@@ -61,9 +61,8 @@ impl NativeMessagingSession {
     }
 
     fn read_message(&mut self) -> Result<Option<Vec<u8>>> {
-        let len_buf = match self.read_n(4)? {
-            Some(buf) => buf,
-            None => return Ok(None),
+        let Some(len_buf) = self.read_n(4)? else {
+            return Ok(None);
         };
         let len = u32::from_ne_bytes(
             len_buf
@@ -142,22 +141,20 @@ impl NativeMessagingSession {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
                 match self.kmgr.load(user_id) {
                     Ok(bw_key) => {
-                        self.reply_with_key(app_id, &msg, ResponseData::Bool(true), bw_key)?
+                        self.reply_with_key(app_id, &msg, ResponseData::Bool(true), bw_key)
                     }
-                    Err(_) => self.reply(app_id, &msg, ResponseData::Bool(false))?,
-                };
+                    Err(_) => self.reply(app_id, &msg, ResponseData::Bool(false)),
+                }
             }
             "authenticateWithBiometrics" => {
                 let available = authenticate(self.kmgr.key_name()).unwrap_or(false);
-                self.reply(app_id, &msg, ResponseData::Bool(available))?;
+                self.reply(app_id, &msg, ResponseData::Bool(available))
             }
-            "getBiometricsStatus" => {
-                self.reply(
-                    app_id,
-                    &msg,
-                    ResponseData::Number(status(self.kmgr.key_name())),
-                )?;
-            }
+            "getBiometricsStatus" => self.reply(
+                app_id,
+                &msg,
+                ResponseData::Number(status(self.kmgr.key_name())),
+            ),
             "getBiometricsStatusForUser" => {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
                 let code = if status(self.kmgr.key_name()) == 0 && self.kmgr.exists(user_id) {
@@ -165,11 +162,9 @@ impl NativeMessagingSession {
                 } else {
                     4
                 };
-                self.reply(app_id, &msg, ResponseData::Number(code))?;
+                self.reply(app_id, &msg, ResponseData::Number(code))
             }
-            _ => {}
+            _ => Ok(()),
         }
-
-        Ok(())
     }
 }

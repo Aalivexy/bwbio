@@ -212,9 +212,8 @@ impl Component for ManagerModel {
                 Ok(true)
             }
             Message::DeleteKey => {
-                let idx = match self.selected {
-                    Some(i) => i,
-                    None => return Ok(false),
+                let Some(idx) = self.selected else {
+                    return Ok(false);
                 };
                 let user_id = self.list.get(idx)?;
                 if !self
