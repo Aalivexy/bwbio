@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Aalivexy
 
-use crate::crypto::{base64_decode, base64_encode};
+use crate::util::{base64_decode, base64_encode};
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize, Serializer};
 use std::{fmt::Display, time::SystemTime};
@@ -29,22 +29,14 @@ impl EncString {
         base64_decode(&self.data)
     }
 
-    pub fn iv(&self) -> Result<Vec<u8>> {
-        base64_decode(&self.iv)
-    }
-
-    pub fn mac(&self) -> Result<Vec<u8>> {
-        base64_decode(&self.mac)
-    }
-
     pub fn to_iv_array(&self) -> Result<[u8; 16]> {
-        self.iv()?
+        base64_decode(&self.iv)?
             .try_into()
             .map_err(|_| anyhow!("invalid IV length"))
     }
 
     pub fn to_mac_array(&self) -> Result<[u8; 32]> {
-        self.mac()?
+        base64_decode(&self.mac)?
             .try_into()
             .map_err(|_| anyhow!("invalid MAC length"))
     }

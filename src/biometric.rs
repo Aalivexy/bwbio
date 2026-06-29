@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Aalivexy
 
-use crate::crypto::Aes256CbcHmacKey;
 use anyhow::{Result, bail};
 use windows::{
     Security::Credentials::{
@@ -19,6 +18,7 @@ use windows::{
 /// signature.  The security of the scheme rests on the private key being usable
 /// only after Windows Hello user verification, not on the secrecy of this value.
 pub const USER_KEY_CHALLENGE: &[u8] = b"bwbio-user-key-challenge-v1";
+const AUTH_CHALLENGE: &[u8] = b"bwbio-authenticate";
 
 pub fn is_supported() -> Result<bool> {
     Ok(KeyCredentialManager::IsSupportedAsync()?.join()?)
@@ -106,7 +106,6 @@ pub fn sign_challenge(name: &HSTRING, challenge: &[u8]) -> Result<Vec<u8>> {
 
 /// Perform a Windows Hello authentication and discard the signature.
 pub fn authenticate(name: &HSTRING) -> Result<bool> {
-    const AUTH_CHALLENGE: &[u8] = b"bwbio-authenticate";
     match sign_challenge(name, AUTH_CHALLENGE) {
         Ok(_) => Ok(true),
         Err(e) => {
@@ -128,11 +127,6 @@ pub fn status(name: &HSTRING) -> i32 {
             Err(_) => 5,
         },
     }
-}
-
-/// Derive the symmetric encryption key from a Windows Hello signature.
-pub fn derive_key(signature: &[u8]) -> Aes256CbcHmacKey {
-    Aes256CbcHmacKey::from_seed(signature)
 }
 
 fn read_buffer(buf: &IBuffer) -> Result<Vec<u8>> {

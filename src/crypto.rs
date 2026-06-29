@@ -2,26 +2,18 @@
 // Copyright (C) 2025 Aalivexy
 
 use crate::protocol::EncString;
+use crate::util::{base64_decode, base64_encode};
 use aes::{
     Aes256,
     cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit, block_padding::Pkcs7},
 };
 use anyhow::{Result, anyhow};
-use base64::Engine;
 use hmac::{Hmac, KeyInit, Mac};
 use rand::RngExt;
 use rsa::{Oaep, RsaPublicKey, pkcs8::DecodePublicKey};
 use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha512};
 use subtle::ConstantTimeEq;
-
-pub fn base64_decode(input: &str) -> Result<Vec<u8>> {
-    Ok(base64::engine::general_purpose::STANDARD.decode(input)?)
-}
-
-pub fn base64_encode(input: &[u8]) -> String {
-    base64::engine::general_purpose::STANDARD.encode(input)
-}
 
 pub fn rsa_encrypt(public_key_b64: &str, message: &[u8]) -> Result<String> {
     let public_key = base64_decode(public_key_b64)?;
@@ -76,13 +68,15 @@ impl Aes256CbcHmacKey {
         key_vec
     }
 
-    pub fn decrypt(&self, iv: &[u8; 16], mac: &[u8; 32], data: &[u8]) -> Result<Vec<u8>> {
-        let res = generate_mac(&self.mac_key, iv, data)?;
-        if res.ct_ne(mac).into() {
+    pub fn decrypt(&self, enc: &EncString) -> Result<Vec<u8>> {
+        let iv = enc.to_iv_array()?;
+        let data = enc.data()?;
+        let res = generate_mac(&self.mac_key, &iv, &data)?;
+        if res.ct_ne(&enc.to_mac_array()?).into() {
             return Err(anyhow!("MAC verification failed"));
         }
-        cbc::Decryptor::<Aes256>::new(&self.enc_key.into(), iv.into())
-            .decrypt_padded_vec::<Pkcs7>(data)
+        cbc::Decryptor::<Aes256>::new(&self.enc_key.into(), &iv.into())
+            .decrypt_padded_vec::<Pkcs7>(&data)
             .map_err(|e| anyhow!("AES decrypt error: {:?}", e))
     }
 

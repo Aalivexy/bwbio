@@ -229,7 +229,7 @@ impl Component for ManagerModel {
                 {
                     return Ok(false);
                 }
-                self.kmgr.delete_key(&user_id)?;
+                self.kmgr.delete(&user_id)?;
                 self.set_status(format!("Deleted key for {user_id}"));
                 self.selected = None;
                 self.delete_btn.set_enabled(false)?;
@@ -265,9 +265,9 @@ impl Component for ManagerModel {
                 {
                     return Ok(false);
                 }
-                let all_keys = self.kmgr.list_keys()?;
+                let all_keys = self.kmgr.list()?;
                 for id in &all_keys {
-                    self.kmgr.delete_key(id)?;
+                    self.kmgr.delete(id)?;
                 }
                 delete_credential(&self.key_name)?;
                 self.set_status("Windows Hello credential and all keys deleted");
@@ -343,7 +343,7 @@ impl ManagerModel {
     }
 
     async fn save_key_and_refresh(&mut self, user_id: &str, user_key: &str) -> Result<()> {
-        match self.kmgr.save_key(user_id, user_key) {
+        match self.kmgr.save(user_id, user_key) {
             Ok(()) => {
                 self.set_status(format!("Imported key for {user_id}"));
                 self.refresh_list()?;
@@ -367,7 +367,7 @@ impl ManagerModel {
     }
 
     fn refresh_list(&mut self) -> Result<()> {
-        self.keys = self.kmgr.list_keys()?;
+        self.keys = self.kmgr.list()?;
         self.list.set_items(self.keys.clone())?;
         let len = self.keys.len();
         self.set_status(format!(

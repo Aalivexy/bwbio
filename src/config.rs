@@ -19,13 +19,11 @@ impl Config {
 
         let key_dir = match std::env::var("BW_KEY_DIR") {
             Ok(dir) => PathBuf::from(dir),
-            Err(_) => {
-                let exe = std::env::current_exe().context("failed to get exe path")?;
-                exe.parent()
-                    .context("failed to get parent dir")?
-                    .to_path_buf()
-                    .join("keys")
-            }
+            Err(_) => std::env::current_exe()
+                .context("failed to get exe path")?
+                .parent()
+                .context("failed to get parent dir")?
+                .join("keys"),
         };
 
         let vault_url = std::env::var("BW_VAULT_URL")

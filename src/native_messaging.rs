@@ -106,11 +106,7 @@ impl NativeMessagingSession {
             }))
         } else {
             let enc_str: EncString = from_value(message.clone())?;
-            let decrypted = self.shared_secret.decrypt(
-                &enc_str.to_iv_array()?,
-                &enc_str.to_mac_array()?,
-                &enc_str.data()?,
-            )?;
+            let decrypted = self.shared_secret.decrypt(&enc_str)?;
             self.handle_message(app_id, from_slice(&decrypted)?)
         }
     }
@@ -144,7 +140,7 @@ impl NativeMessagingSession {
         match msg.command() {
             "unlockWithBiometricsForUser" => {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
-                match self.kmgr.load_key(user_id) {
+                match self.kmgr.load(user_id) {
                     Ok(bw_key) => {
                         self.reply_with_key(app_id, &msg, ResponseData::Bool(true), bw_key)?
                     }
@@ -164,7 +160,7 @@ impl NativeMessagingSession {
             }
             "getBiometricsStatusForUser" => {
                 let user_id = msg.user_id().ok_or(anyhow!("Missing 'userId' field"))?;
-                let code = if status(self.kmgr.key_name()) == 0 && self.kmgr.key_exists(user_id) {
+                let code = if status(self.kmgr.key_name()) == 0 && self.kmgr.exists(user_id) {
                     0
                 } else {
                     4
